@@ -40,3 +40,4 @@ Assumption: local development stays usable without a Cloudflare account, only fo
   Regression test for unsigned token and bare cookie added.
 - L7 (2026-12-27) Owner: "Permite que pueda las dos cuentas porque yo voy a tener que estar desarrollando y
   probando". T1 reopened and closed with a comma-separated allowlist; nothing was deployed, so the rename is safe.
+- L8 Independent verifier on the allowlist: no blockers. Advisory, not changed: emails are compared with Unicode lowercasing.
