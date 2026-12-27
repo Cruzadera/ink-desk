@@ -17,7 +17,7 @@ Branch `personal/issue-4`, delivery `ask-on-risk`, test runner `vitest`.
 ## Tasks
 
 - T1: PWA and API skeleton, environment config, tests (S1, S3, S5, S6, S8, S9). Inline. Done: 6a85da5, 2a4be59.
-- T2: CI workflow and startup docs (S2, S4, S7). Inline. Implemented and staged; commit waits for the owner (guard refused the workflow path).
+- T2: CI workflow and startup docs (S2, S4, S7). Inline. Done: 1030a63.
 
 ## Log
 
@@ -29,3 +29,4 @@ Branch `personal/issue-4`, delivery `ask-on-risk`, test runner `vitest`.
 - L6: RED observed (both test files failed on missing modules), then GREEN (5/5). `npm run check` passes; dev answers `local`, preview answers `production`, service worker caches the app shell only. RDD is off.
 - L7: independent verifier: no blockers, S1-S9 met, S7 only locally (workflow never ran on GitHub). Fixed bare `/api` and lint gaps in 2a4be59.
 - L8: open: update-reload prompt (DT10, APP-08); 4 moderate `npm audit` advisories in the build chain (`workbox-build`); automatic deploy (DT07) deferred. Next: owner reviews the workflow, then commit T2.
+- L9 (2026-12-27): owner reviewed the workflow ("si lo veo bien, haz commit"); committed 1030a63 with IDH_GUARD_ALLOW_SENSITIVE=1. Nothing pushed; the workflow has not run on GitHub.
