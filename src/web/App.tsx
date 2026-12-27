@@ -1,4 +1,5 @@
 import { HealthStatus } from './HealthStatus'
+import { Images } from './images/Images'
 import { useHealth } from './useHealth'
 
 export function App() {
@@ -9,6 +10,7 @@ export function App() {
       <h1>InkDesk</h1>
       <p>Citas, clientes y referencias del estudio.</p>
       <HealthStatus state={health} />
+      {health.kind === 'ok' && <Images />}
     </main>
   )
 }
