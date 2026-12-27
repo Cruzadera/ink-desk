@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { isHealth } from '../shared/health'
 import type { HealthState } from './HealthStatus'
+import { readSession } from './session'
 
 export function useHealth(): HealthState {
   const [state, setState] = useState<HealthState>({ kind: 'loading' })
@@ -10,17 +10,30 @@ export function useHealth(): HealthState {
 
     async function load() {
       try {
-        const response = await fetch('/api/health', { signal: controller.signal })
-        const body: unknown = await response.json()
-        if (!response.ok || !isHealth(body)) throw new Error('Unexpected health response')
-        setState({ kind: 'ok', environment: body.environment })
+        const response = await fetch('/api/health', {
+          signal: controller.signal,
+          redirect: 'manual',
+          // Makes Access answer 401 instead of redirecting when the session has expired.
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+        const next = await readSession(response)
+        if (!controller.signal.aborted) setState(next)
       } catch {
         if (!controller.signal.aborted) setState({ kind: 'error' })
       }
     }
 
+    // An installed app stays open for days: check again each time it comes back to the front.
+    function recheck() {
+      if (document.visibilityState === 'visible') void load()
+    }
+
     void load()
-    return () => controller.abort()
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      controller.abort()
+      document.removeEventListener('visibilitychange', recheck)
+    }
   }, [])
 
   return state
