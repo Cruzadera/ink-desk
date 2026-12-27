@@ -24,8 +24,8 @@ Assumption: the artist has not validated types or limits yet (issue #3).
 ## Tasks
 
 - [x] T1 (S3, S5-S7) Storage and API: D1 migration, R2 objects, limits, format check, private reading. Inline.
-- [ ] T2 (S1-S5) PWA: pick, prepare on device, upload with retry, gallery and viewer. Inline.
-- [ ] T3 (S1, S5, S8) Setup, limits and device-test guide. Inline.
+- [x] T2 (S1-S5) PWA: pick, prepare on device, upload with retry, gallery and viewer. Inline.
+- [x] T3 (S1, S5, S8) Setup, limits and device-test guide. Inline.
 - [ ] T4 (S1, S5, S8) Owner: create R2 and D1, apply migration, deploy, test on devices, record usage. Pending owner.
 
 ## Log
@@ -41,3 +41,9 @@ Assumption: the artist has not validated types or limits yet (issue #3).
 - L5 Baseline `npm run check` passed before any change.
 - L6 T1: `npm run check` passed with 55 tests (API tests run on the local R2 and D1 emulation); local migration
   applied. Tests were written together with the code, so no RED run was observed.
+- L7 T2: RED, the upload tests failed without the module; GREEN, `npm run check` passed with 69 tests. Commits:
+  ef86c87 (T1), 4c0800b (T2). Browser check (Chromium, 390 px, local): a JPEG with EXIF orientation 6 was stored
+  upright (view 1365x2048, thumbnail 213x320); unreadable HEIC and a file above 20 MB showed their messages; a
+  forced 503 showed the failure and `Reintentar` saved it; the original downloaded. Not checked: a real HEIC,
+  PNG/WebP, Safari, iPhone, iPad.
+- L8 Native review not run: receipt-driven development is off (global). Independent verifier pending (item 2).
