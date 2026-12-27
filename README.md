@@ -54,3 +54,4 @@ Non-secret values live in [wrangler.jsonc](wrangler.jsonc): the top level is the
 Automatic deployment is not set up yet: it needs a Cloudflare account and a GitHub secret.
 
 The scope, business rules, and execution order are tracked in [issue #1](https://github.com/Cruzadera/ink-desk/issues/1).
+Scenarios, sketches and the open questions for the artist are in [docs/validation.md](docs/validation.md).
