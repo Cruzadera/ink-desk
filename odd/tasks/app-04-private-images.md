@@ -47,3 +47,10 @@ Assumption: the artist has not validated types or limits yet (issue #3).
   forced 503 showed the failure and `Reintentar` saved it; the original downloaded. Not checked: a real HEIC,
   PNG/WebP, Safari, iPhone, iPad.
 - L8 Native review not run: receipt-driven development is off (global). Independent verifier pending (item 2).
+- L9 Independent verifier: no blockers; S3, S4, S6, S7 met, S2 and S5 need real devices for full proof, S1 and S8
+  pending T4. Two advisories fixed: a slow duplicate PUT could replace a stored original (RED test failed without
+  the conditional write); losing the connection unmounted the images section and its `Reintentar` button (checked in
+  Chromium). `npm run check` passed with 75 tests. Left as is: an AVIF with brand `mif1` is accepted as HEIC; a body
+  without `Content-Length` is read before being rejected; reloading after signing in again means picking the file
+  again, and the abandoned reservation keeps its space.
+- L10 Next: owner approval to push and open a PR (`Refs #6`, not `Closes`), then T4.

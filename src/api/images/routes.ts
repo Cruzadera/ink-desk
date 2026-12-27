@@ -122,7 +122,10 @@ images.put('/:id/:variant', async (c) => {
     return c.json({ error: 'unsupported_format' }, 415)
   }
 
-  await c.env.FILES.put(fileKey(row.id, variant), body)
+  // Writes only if absent: a slower duplicate request cannot replace what is stored.
+  await c.env.FILES.put(fileKey(row.id, variant), body, {
+    onlyIf: new Headers({ 'If-None-Match': '*' }),
+  })
   return c.body(null, 204)
 })
 

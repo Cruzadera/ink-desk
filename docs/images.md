@@ -31,7 +31,8 @@ Do this before deploying a version that includes images. Jurisdiction can only b
 
 1. `npx wrangler r2 bucket create inkdesk-production-files --jurisdiction eu`
 2. `npx wrangler d1 create inkdesk-production --jurisdiction eu`, then add the printed `database_id` to the
-   production `d1_databases` entry in [wrangler.jsonc](../wrangler.jsonc). It is not a secret.
+   production `d1_databases` entry in [wrangler.jsonc](../wrangler.jsonc). It is not a secret. If Wrangler offers to add the binding to the
+   configuration, decline: it could add it outside `env.production`.
 3. `npx wrangler d1 migrations apply DB --env production --remote`
 4. `npm run build`, then `npx wrangler deploy`.
 

@@ -157,6 +157,48 @@ describe('private images', () => {
     expect((await request(`/${ID}/original`)).status).toBe(404)
   })
 
+  it('keeps the first bytes stored for a file, so an original is never replaced', async () => {
+    await create()
+    const other = jpeg(64)
+    other[63] = 1
+
+    await put('original', files.original)
+    expect((await put('original', other)).status).toBe(204)
+    await put('view', files.view)
+    await put('thumbnail', files.thumbnail)
+    expect((await complete()).status).toBe(204)
+
+    const stored = await (await request(`/${ID}/original`)).arrayBuffer()
+    expect(new Uint8Array(stored)).toEqual(files.original)
+  })
+
+  it.each(['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x'])(
+    'reserves nothing for a %s request',
+    async (type) => {
+      expect((await create(image, type)).status).toBe(415)
+      expect((await put('original', files.original)).status).toBe(404)
+    },
+  )
+
+  it('reserves an image once when the same request arrives twice at once', async () => {
+    const responses = await Promise.all([create(), create()])
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201])
+  })
+
+  it('gives the last free space to only one of two concurrent uploads', async () => {
+    await env.DB.prepare(
+      `INSERT INTO images VALUES ('old', 'sketch', 'image/png', ?, 0, 0, 'ready', '2026-01-01')`,
+    )
+      .bind(MAX_TOTAL_BYTES - 112)
+      .run()
+    const other = { ...image, id: '22222222-2222-4222-8222-222222222222' }
+
+    const responses = await Promise.all([create(), create(other)])
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 507])
+  })
+
   it('reports a storage failure so the upload can be retried', async () => {
     await create()
     const failing = {

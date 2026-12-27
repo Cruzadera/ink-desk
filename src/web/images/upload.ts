@@ -59,7 +59,7 @@ export async function uploadImage(image: PreparedImage, send: typeof fetch = fet
     if (response.ok || (allowStored && response.status === 409)) return
     // Access answers an expired session with a redirect to its login page.
     if (response.type === 'opaqueredirect' || response.status === 401) {
-      throw new UploadError('La sesión ha caducado. Inicia sesión y reintenta.')
+      throw new UploadError('La sesión ha caducado. Inicia sesión y vuelve a elegir la imagen.')
     }
     const answer = (await response.json().catch(() => null)) as { error?: string } | null
     throw new UploadError(MESSAGES[answer?.error ?? ''] ?? FAILED)

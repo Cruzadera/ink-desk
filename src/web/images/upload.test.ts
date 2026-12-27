@@ -46,7 +46,7 @@ describe('uploadImage', () => {
     [413, 'file_too_large', 'El archivo supera el máximo de 20 MB.'],
     [507, 'quota_exceeded', 'No queda espacio: se ha alcanzado el máximo de 8 GB.'],
     [415, 'unsupported_format', 'Formato no admitido. Usa JPEG, PNG, WebP o HEIC.'],
-    [401, 'unauthorized', 'La sesión ha caducado. Inicia sesión y reintenta.'],
+    [401, 'unauthorized', 'La sesión ha caducado. Inicia sesión y vuelve a elegir la imagen.'],
     [503, 'storage_unavailable', 'No se ha podido subir la imagen. Inténtalo de nuevo.'],
   ])('explains a %i %s answer and stops', async (status, error, message) => {
     const send = server([status, error])
