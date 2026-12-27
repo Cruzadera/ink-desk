@@ -54,3 +54,7 @@ Assumption: the artist has not validated types or limits yet (issue #3).
   without `Content-Length` is read before being rejected; reloading after signing in again means picking the file
   again, and the abandoned reservation keeps its space.
 - L10 Next: owner approval to push and open a PR (`Refs #6`, not `Closes`), then T4.
+- L11 (2026-12-27) Owner: "Ya se ha contestado la issue 2 asi que puede ser que tengas que hacer algo mas".
+  Recorded answers (relayed by the owner, `docs/validation.md` on main): design images "JPG/PNG etc."; design app,
+  sizes and originals pending; no offline need. No code change: S3, S5 and S7 keep the values approved in L2.
+  Google login with a one-month session belongs to APP-03 (#5), not to this issue.

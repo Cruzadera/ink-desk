@@ -14,7 +14,7 @@ buckets have no public URL: never enable one.
 
 Accepted originals: JPEG, PNG, WebP and HEIC, recognised from their content. The total is capped at 8 GB, below
 the 10 GB of the R2 free plan. The device must be able to read the image to make the copies; if it cannot read a
-HEIC, the app asks for a JPEG instead. The artist has not validated these types and limits yet (issue #3).
+HEIC, the app asks for a JPEG instead. The artist has mentioned JPG and PNG designs; the design app, other formats, sizes and originals are still pending (issue #2).
 
 Objects are stored as `images/<id>/original`, `view` and `thumbnail`; `<id>` is the stable key in the `images`
 table. An upload that was abandoned stays `pending`, is never listed and still counts towards the 8 GB.
