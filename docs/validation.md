@@ -3,6 +3,9 @@
 Status: **questions answered, scenarios and sketches not validated**. The owner relayed the answers on 2026-12-27.
 The session on the sketches has not happened.
 
+Owner decision (2026-12-27): build the MVP on these sketches without waiting for the session, and change what the
+artist asks for afterwards. This does not mark any scenario or sketch as validated.
+
 Sketches and the Spanish session script are in a
 [private canvas](https://claude.ai/artifact/XWhoVVniCpbZkQFoj18XTg) that only its owner can open.
 All names, phones and appointments in them are invented.
