@@ -10,7 +10,7 @@ describe('API running on Node, outside Workers', () => {
   beforeAll(async () => {
     origin = await new Promise((resolve) => {
       server = serve(
-        { fetch: (request) => app.fetch(request, { APP_ENV: 'test' }), port: 0 },
+        { fetch: (request) => app.fetch(request, { APP_ENV: 'local' }), port: 0 },
         ({ port }) => resolve(`http://localhost:${port}`),
       )
     })
@@ -24,7 +24,7 @@ describe('API running on Node, outside Workers', () => {
     const response = await fetch(`${origin}/api/health`)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ status: 'ok', environment: 'test' })
+    expect(await response.json()).toEqual({ status: 'ok', environment: 'local' })
   })
 
   it('answers unknown API routes with a JSON 404', async () => {
