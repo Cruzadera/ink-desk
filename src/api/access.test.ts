@@ -102,6 +102,16 @@ describe('API authorization', () => {
     expect((await get('/api/health', await create())).status).toBe(401)
   })
 
+  it('denies an unsigned token and a bare Access cookie', async () => {
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    const claims = { iss: TEAM, aud: [AUD], email: EMAIL, exp: now() + 600 }
+    const unsigned = `${encode({ alg: 'none', typ: 'JWT', kid: 'key-1' })}.${encode(claims)}.`
+    const headers = { cookie: `CF_Authorization=${await token()}` }
+
+    expect((await get('/api/health', unsigned)).status).toBe(401)
+    expect((await app.request(`${ORIGIN}/api/health`, { headers }, env)).status).toBe(401)
+  })
+
   it.each([
     ['another account', { email: 'other@example.com' }],
     ['a token without email', { email: undefined }],

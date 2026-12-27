@@ -29,7 +29,8 @@ carries a valid token for this application.
 ## Local development
 
 No Access is needed: with `APP_ENV=local`, requests to `localhost` or `127.0.0.1` are let in. Any other host is
-rejected, so test real devices against the deployed app. `npm run preview` uses the production configuration,
+rejected, so test real devices against the deployed app. Do not run the dev server with `--host`: the check trusts the
+request's host name. `npm run preview` uses the production configuration,
 so its API answers 503.
 
 ## Sessions and recovery

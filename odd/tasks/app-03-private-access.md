@@ -34,3 +34,6 @@ Assumption: local development stays usable without a Cloudflare account, only fo
 - L4 Baseline `npm run check` ran before any change.
 - L5 RED: 23 tests failed before the code. GREEN: `npm run check` passed with 38 tests. Dev server: health 200,
   login 302. Production preview without Access: 503.
+- L6 Independent verifier: no blockers. S1, S2, S5 met locally; S3 partial (browser recheck not run); S4, S6 need a
+  deployment. Advisories: team keys are fetched on every request (include in S6 measurement); no `--host`.
+  Regression test for unsigned token and bare cookie added.
