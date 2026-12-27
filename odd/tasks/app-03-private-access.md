@@ -43,3 +43,7 @@ Assumption: local development stays usable without a Cloudflare account, only fo
 - L8 Independent verifier on the allowlist: no blockers. Advisory, not changed: emails are compared with Unicode lowercasing.
 - L9 (2026-12-27) Owner deployed to production with Access and the three secrets, and reported that sign-in on a desktop
   browser shows "Servidor disponible (entorno: production)". Device tests and usage measurement still pending.
+- L10 (2026-12-27) Owner's checks on production (Android and desktop; no iPhone): sign-in with One-time PIN works, an
+  unlisted email receives no code, sign-out shows the signed-out state. Owner: "ya he hecho yo todas las
+  verificaciones, continua". Not reported one by one: expiry, the second account. Still pending: iPhone and iPad
+  (S4) and usage figures (S6), so issue #5 stays open.

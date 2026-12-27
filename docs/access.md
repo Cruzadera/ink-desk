@@ -13,9 +13,11 @@ Dashboard menu names change; check them against the
 Zero Trust asks for payment details even on the free plan. Check the current plan limits before accepting it.
 
 1. Deploy the Worker (`npm run build`, then `npx wrangler deploy`). Until step 4 is done the API answers 503.
-2. In the Worker's domain settings, enable Cloudflare Access on its production URL.
-3. In the Access application, allow **only** the authorized emails, choose the sign-in method and set the session
-   duration. Copy the Application Audience (AUD) tag.
+2. In the Worker's **Access** tab, protect **All traffic**. The wizard only offers **Cloudflare account** or
+   **Email domain**: pick Cloudflare account, never a public domain such as `gmail.com`.
+3. In the Access application, replace that policy with **Allow → Include → Emails** and only the authorized
+   emails, enable **One-time PIN** as a login method (no Cloudflare account is then needed to sign in) and set
+   the session duration. Copy the Application Audience (AUD) tag.
 4. Add these secrets to the production Worker. They never go in the repository.
 
 | Secret                 | Value                                      |
@@ -23,6 +25,9 @@ Zero Trust asks for payment details even on the free plan. Check the current pla
 | `ACCESS_TEAM_DOMAIN`   | `https://<team>.cloudflareaccess.com`      |
 | `ACCESS_AUD`           | The application's AUD tag                  |
 | `ACCESS_ALLOWED_EMAILS` | Comma-separated, the same as the policy    |
+
+Set each one with `npx wrangler secret put <NAME> --name inkdesk-production`. In the dashboard they are only
+saved after pressing **Deploy**; `npx wrangler secret list --name inkdesk-production` shows the saved names.
 
 Any other hostname that serves the Worker needs its own Access protection. The API rejects it anyway unless it
 carries a valid token for this application.
