@@ -4,8 +4,52 @@ A private PWA for managing tattoo appointments, clients, and design references, 
 
 ## Status
 
-Planning. There is no application code yet. The technical decisions for V1 are approved and recorded in
+The project base is in place: an installable app shell and a health endpoint. There are no studio
+features yet. The technical decisions for V1 are approved and recorded in
 [docs/technical-decisions.md](docs/technical-decisions.md): React, TypeScript and Vite; a Hono API on Cloudflare Workers;
 D1 and private R2 storage; access through Cloudflare Access.
+
+## Local development
+
+Requires Node.js 22.19 or newer (see `.nvmrc`) and npm. No Cloudflare account, secret, or real data is needed.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The page reports that the server is available in the `local` environment, and
+http://localhost:5173/api/health returns `{"status":"ok","environment":"local"}`.
+
+To try the production build, including the service worker:
+
+```sh
+npm run build
+npm run preview
+```
+
+## Checks
+
+`npm run check` runs types, lint and formatting, tests, and the build. GitHub Actions runs the same steps on pull
+requests and on `main`. `npm run format` fixes formatting.
+
+## Structure
+
+| Path         | Content                                                                |
+| ------------ | ---------------------------------------------------------------------- |
+| `src/web`    | React interface                                                        |
+| `src/api`    | Hono API; `index.ts` is the Cloudflare Workers entry point             |
+| `src/shared` | Domain types, with no provider or framework imports (enforced by lint) |
+
+## Configuration
+
+Non-secret values live in [wrangler.jsonc](wrangler.jsonc): the top level is the local environment and
+`env.production` is production (`npm run build` selects it). Secrets never go in the repository.
+
+## Portability
+
+`src/api/app.test.ts` serves the API over HTTP with plain Node, outside Workers. It runs with `npm test`.
+
+Automatic deployment is not set up yet: it needs a Cloudflare account and a GitHub secret.
 
 The scope, business rules, and execution order are tracked in [issue #1](https://github.com/Cruzadera/ink-desk/issues/1).
