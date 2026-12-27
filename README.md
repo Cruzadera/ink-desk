@@ -5,7 +5,8 @@ A private PWA for managing tattoo appointments, clients, and design references, 
 ## Status
 
 The project base is in place: an installable app shell, a health endpoint and private access for listed
-accounts (not yet tested on a deployment or on real devices). There are no studio features yet. The technical decisions for V1 are approved and recorded in
+accounts, and private image upload and viewing (see [docs/images.md](docs/images.md)). Neither is verified on an iPhone
+or iPad yet, and images have not been tried on a deployment. The technical decisions for V1 are approved and recorded in
 [docs/technical-decisions.md](docs/technical-decisions.md): React, TypeScript and Vite; a Hono API on Cloudflare Workers;
 D1 and private R2 storage; access through Cloudflare Access.
 
@@ -15,6 +16,7 @@ Requires Node.js 22.19 or newer (see `.nvmrc`) and npm. No Cloudflare account, s
 
 ```sh
 npm ci
+npm run db:migrate:local
 npm run dev
 ```
 

@@ -1,8 +1,11 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { verifyWithJwks } from 'hono/jwt'
+import type { Database, FileStore } from './images/storage'
 
 export interface ApiEnv {
   APP_ENV: string
+  DB: Database
+  FILES: FileStore
   /** Team domain, for example `https://<team>.cloudflareaccess.com`. */
   ACCESS_TEAM_DOMAIN?: string
   /** Application Audience (AUD) tag of the Access application. */
