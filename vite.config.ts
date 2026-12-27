@@ -8,8 +8,11 @@ export default defineConfig({
     react(),
     cloudflare(),
     VitePWA({
+      // Access protects the whole host, so the manifest request must carry its cookie.
+      useCredentials: true,
       // App shell only: API responses are never cached and writes stay online (DT10).
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // Sign-in (/api/login) and sign-out (/cdn-cgi/) must reach the network, not the cached shell.
+      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//] },
       manifest: {
         name: 'InkDesk',
         short_name: 'InkDesk',
