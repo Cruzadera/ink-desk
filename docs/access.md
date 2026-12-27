@@ -2,7 +2,8 @@
 
 Access to InkDesk is handled by Cloudflare Access (DT05). Access asks for the sign-in at the edge, and the API
 validates the Access token again on every request: signature, team, application, expiry and allowed email.
-There is no registration, no password in the app and a single authorized account.
+There is no registration and no password in the app. Only the listed accounts get in: the artist and, while the
+app is in development, the developer.
 
 Dashboard menu names change; check them against the
 [Cloudflare documentation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
@@ -13,7 +14,7 @@ Zero Trust asks for payment details even on the free plan. Check the current pla
 
 1. Deploy the Worker (`npm run build`, then `npx wrangler deploy`). Until step 4 is done the API answers 503.
 2. In the Worker's domain settings, enable Cloudflare Access on its production URL.
-3. In the Access application, allow **only** the artist's email, choose the sign-in method and set the session
+3. In the Access application, allow **only** the authorized emails, choose the sign-in method and set the session
    duration. Copy the Application Audience (AUD) tag.
 4. Add these secrets to the production Worker. They never go in the repository.
 
@@ -21,7 +22,7 @@ Zero Trust asks for payment details even on the free plan. Check the current pla
 | ---------------------- | ------------------------------------------ |
 | `ACCESS_TEAM_DOMAIN`   | `https://<team>.cloudflareaccess.com`      |
 | `ACCESS_AUD`           | The application's AUD tag                  |
-| `ACCESS_ALLOWED_EMAIL` | The artist's email, the same as the policy |
+| `ACCESS_ALLOWED_EMAILS` | Comma-separated, the same as the policy    |
 
 Any other hostname that serves the Worker needs its own Access protection. The API rejects it anyway unless it
 carries a valid token for this application.
@@ -37,8 +38,8 @@ so its API answers 503.
 
 - The app checks the session when it opens and every time it returns to the front.
 - **Iniciar sesión** opens `/api/login`; **Cerrar sesión** opens `/cdn-cgi/access/logout`, which revokes the session.
-- To recover access, the owner of the Cloudflare account changes the allowed email in the Access policy and in
-  `ACCESS_ALLOWED_EMAIL`. Nobody can register from the app.
+- To recover access, the owner of the Cloudflare account changes the allowed emails in the Access policy and in
+  `ACCESS_ALLOWED_EMAILS`. Nobody can register from the app.
 
 ## Device test
 

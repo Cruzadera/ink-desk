@@ -4,8 +4,8 @@ A private PWA for managing tattoo appointments, clients, and design references, 
 
 ## Status
 
-The project base is in place: an installable app shell, a health endpoint and private access for one
-account (not yet tested on a deployment or on real devices). There are no studio features yet. The technical decisions for V1 are approved and recorded in
+The project base is in place: an installable app shell, a health endpoint and private access for listed
+accounts (not yet tested on a deployment or on real devices). There are no studio features yet. The technical decisions for V1 are approved and recorded in
 [docs/technical-decisions.md](docs/technical-decisions.md): React, TypeScript and Vite; a Hono API on Cloudflare Workers;
 D1 and private R2 storage; access through Cloudflare Access.
 

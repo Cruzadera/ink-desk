@@ -7,8 +7,8 @@ export interface ApiEnv {
   ACCESS_TEAM_DOMAIN?: string
   /** Application Audience (AUD) tag of the Access application. */
   ACCESS_AUD?: string
-  /** The only account allowed in. */
-  ACCESS_ALLOWED_EMAIL?: string
+  /** Comma-separated emails of the accounts allowed in. */
+  ACCESS_ALLOWED_EMAILS?: string
 }
 
 type ApiContext = Context<{ Bindings: ApiEnv }>
@@ -19,6 +19,13 @@ const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 // configuration that ends up deployed stays closed.
 function isLocalDevelopment(c: ApiContext): boolean {
   return c.env.APP_ENV === 'local' && LOOPBACK_HOSTS.includes(new URL(c.req.url).hostname)
+}
+
+function parseEmails(list = ''): string[] {
+  return list
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
 }
 
 const unauthorized = (c: ApiContext) => c.json({ error: 'unauthorized' }, 401)
@@ -36,11 +43,12 @@ async function fetchTeamKeys(teamDomain: string) {
  * Validates the Cloudflare Access token on every API request (DT05). Access already filters at
  * the edge; this keeps the API closed if that policy is missing or too wide.
  */
-export const requireArtist: MiddlewareHandler<{ Bindings: ApiEnv }> = async (c, next) => {
+export const requireAllowedAccount: MiddlewareHandler<{ Bindings: ApiEnv }> = async (c, next) => {
   if (isLocalDevelopment(c)) return next()
 
-  const { ACCESS_TEAM_DOMAIN, ACCESS_AUD, ACCESS_ALLOWED_EMAIL } = c.env
-  if (!ACCESS_TEAM_DOMAIN || !ACCESS_AUD || !ACCESS_ALLOWED_EMAIL) return unavailable(c)
+  const { ACCESS_TEAM_DOMAIN, ACCESS_AUD, ACCESS_ALLOWED_EMAILS } = c.env
+  const allowed = parseEmails(ACCESS_ALLOWED_EMAILS)
+  if (!ACCESS_TEAM_DOMAIN || !ACCESS_AUD || allowed.length === 0) return unavailable(c)
 
   const token = c.req.header('Cf-Access-Jwt-Assertion')
   if (!token) return unauthorized(c)
@@ -68,7 +76,7 @@ export const requireArtist: MiddlewareHandler<{ Bindings: ApiEnv }> = async (c, 
   if (typeof payload.exp !== 'number') return unauthorized(c)
 
   const { email } = payload
-  if (typeof email !== 'string' || email.toLowerCase() !== ACCESS_ALLOWED_EMAIL.toLowerCase()) {
+  if (typeof email !== 'string' || !allowed.includes(email.toLowerCase())) {
     return c.json({ error: 'forbidden' }, 403)
   }
   return next()

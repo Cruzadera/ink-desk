@@ -7,7 +7,8 @@ the Cloudflare setup, deployment and device tests belong to the owner.
 
 From issue #5 (quoted) and DT05 (Cloudflare Access, API validates the token).
 
-- S1 "Only the authorized account can enter the application." "An unauthorized account is denied."
+- S1 "Only the authorized account can enter the application." "An unauthorized account is denied." Changed by the
+  owner (L7): the artist and the owner are both authorized (`ACCESS_ALLOWED_EMAILS`).
 - S2 "Direct API requests without a session are denied." "Enforce authorization in the API."
 - S3 "Sign-in, sign-out and session expiry work."
 - S4 "It works in the PWA on iPhone and iPad." (needs real devices)
@@ -37,3 +38,5 @@ Assumption: local development stays usable without a Cloudflare account, only fo
 - L6 Independent verifier: no blockers. S1, S2, S5 met locally; S3 partial (browser recheck not run); S4, S6 need a
   deployment. Advisories: team keys are fetched on every request (include in S6 measurement); no `--host`.
   Regression test for unsigned token and bare cookie added.
+- L7 (2026-12-27) Owner: "Permite que pueda las dos cuentas porque yo voy a tener que estar desarrollando y
+  probando". T1 reopened and closed with a comma-separated allowlist; nothing was deployed, so the rename is safe.

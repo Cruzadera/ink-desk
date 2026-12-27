@@ -9,7 +9,7 @@ const env = {
   APP_ENV: 'production',
   ACCESS_TEAM_DOMAIN: TEAM,
   ACCESS_AUD: AUD,
-  ACCESS_ALLOWED_EMAIL: EMAIL,
+  ACCESS_ALLOWED_EMAILS: EMAIL,
 }
 const ORIGIN = 'https://inkdesk.example.com'
 const RSA = {
@@ -74,6 +74,23 @@ describe('API authorization', () => {
     expect(jwks).toHaveBeenCalledWith(`${TEAM}/cdn-cgi/access/certs`)
   })
 
+  it.each([EMAIL, 'developer@example.com'])('lets %s in when several are listed', async (email) => {
+    const bindings = { ...env, ACCESS_ALLOWED_EMAILS: ` ${EMAIL}, Developer@Example.com ,` }
+
+    expect((await get('/api/health', await token({ email }), bindings)).status).toBe(200)
+    const other = await token({ email: 'other@example.com' })
+    expect((await get('/api/health', other, bindings)).status).toBe(403)
+  })
+
+  it('fails closed when the list has no email', async () => {
+    const response = await get('/api/health', await token(), {
+      ...env,
+      ACCESS_ALLOWED_EMAILS: ' , ',
+    })
+
+    expect(response.status).toBe(503)
+  })
+
   it('redirects to the app after signing in', async () => {
     const response = await get('/api/login', await token())
 
@@ -122,7 +139,7 @@ describe('API authorization', () => {
     expect(await response.json()).toEqual({ error: 'forbidden' })
   })
 
-  it.each(['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'ACCESS_ALLOWED_EMAIL'])(
+  it.each(['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'ACCESS_ALLOWED_EMAILS'])(
     'fails closed when %s is missing',
     async (name) => {
       const response = await get('/api/health', await token(), { ...env, [name]: undefined })
