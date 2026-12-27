@@ -9,9 +9,18 @@
   },
   // Plain configuration only. Secrets never go in this file.
   "vars": { "APP_ENV": "local" },
+  // Private storage for images (APP-04). Both are created in the EU jurisdiction: see docs/images.md.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "inkdesk-files", "jurisdiction": "eu" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "inkdesk", "jurisdiction": "eu" }],
   "env": {
     "production": {
       "vars": { "APP_ENV": "production" },
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "inkdesk-production-files", "jurisdiction": "eu" },
+      ],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "inkdesk-production", "jurisdiction": "eu" },
+      ],
     },
   },
 }
