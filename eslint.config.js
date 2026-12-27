@@ -18,11 +18,19 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['hono', 'hono/*', 'react', 'react-*', '@cloudflare/*', 'cloudflare:*'],
+              group: [
+                'hono',
+                '@hono/*',
+                'react',
+                'react-*',
+                'vite',
+                '@cloudflare/*',
+                'cloudflare:*',
+              ],
               message: 'src/shared holds provider-independent domain code.',
             },
             {
-              group: ['**/api/*', '**/web/*'],
+              group: ['**/api', '**/api/*', '**/web', '**/web/*'],
               message: 'src/shared cannot depend on an app layer.',
             },
           ],
