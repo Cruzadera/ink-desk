@@ -41,3 +41,5 @@ Assumption: local development stays usable without a Cloudflare account, only fo
 - L7 (2026-12-27) Owner: "Permite que pueda las dos cuentas porque yo voy a tener que estar desarrollando y
   probando". T1 reopened and closed with a comma-separated allowlist; nothing was deployed, so the rename is safe.
 - L8 Independent verifier on the allowlist: no blockers. Advisory, not changed: emails are compared with Unicode lowercasing.
+- L9 (2026-12-27) Owner deployed to production with Access and the three secrets, and reported that sign-in on a desktop
+  browser shows "Servidor disponible (entorno: production)". Device tests and usage measurement still pending.
