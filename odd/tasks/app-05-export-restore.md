@@ -20,8 +20,8 @@ Quoted from issue #7. "Recover a fictitious related data set together with its i
 
 ## Tasks
 
-- [x] T1 (S1-S6) Export and restore script with tests on the local emulation. Inline.
-- [x] T2 (S7) Procedure and evidence. Inline.
+- [x] T1 (S1-S6) Export and restore script with tests on the local emulation. Inline. Commit a5dfdc4.
+- [x] T2 (S7) Procedure and evidence. Inline. Commit a5dfdc4.
 
 ## Log
 
