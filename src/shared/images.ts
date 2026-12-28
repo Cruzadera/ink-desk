@@ -8,6 +8,9 @@ export type ImageFormat = (typeof IMAGE_FORMATS)[number]
 export const VARIANTS = ['original', 'view', 'thumbnail'] as const
 export type Variant = (typeof VARIANTS)[number]
 
+/** Where each stored file of an image lives. */
+export const fileKey = (id: string, variant: Variant) => `images/${id}/${variant}`
+
 const MB = 1_000_000
 
 export const MAX_BYTES: Record<Variant, number> = {

@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import {
   detectFormat,
+  fileKey,
   IMAGE_FORMATS,
   IMAGE_KINDS,
   MAX_BYTES,
@@ -9,7 +10,6 @@ import {
   type NewImage,
   type Sizes,
   type StoredImage,
-  type Variant,
 } from '../../shared/images'
 import type { ApiEnv } from '../access'
 
@@ -25,8 +25,6 @@ interface ImageRow {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-const fileKey = (id: string, variant: Variant) => `images/${id}/${variant}`
 
 function parseNewImage(body: unknown): NewImage | null {
   const { id, kind, format, sizes } = (body ?? {}) as Partial<NewImage>

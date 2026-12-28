@@ -36,6 +36,11 @@ npm run preview
 `npm run check` runs types, lint and formatting, tests, and the build. GitHub Actions runs the same steps on pull
 requests and on `main`. `npm run format` fixes formatting.
 
+## Export and restore
+
+`npm run export -- <directory>` writes the data and images to a versioned package and
+`npm run restore -- <directory>` recovers it in an empty environment: see [docs/portability.md](docs/portability.md).
+
 ## Structure
 
 | Path         | Content                                                                |
@@ -43,6 +48,7 @@ requests and on `main`. `npm run format` fixes formatting.
 | `src/web`    | React interface                                                        |
 | `src/api`    | Hono API; `index.ts` is the Cloudflare Workers entry point             |
 | `src/shared` | Domain types, with no provider or framework imports (enforced by lint) |
+| `scripts`    | Export and restore                                                     |
 
 ## Configuration
 

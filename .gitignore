@@ -5,3 +5,5 @@ dist/
 .env*
 .dev.vars*
 .atl/
+# Export packages hold personal data.
+exports/
