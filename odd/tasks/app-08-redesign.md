@@ -42,3 +42,6 @@ Assumptions (not asked by the issue):
   archive and restore, final design viewer and upload work. Not tried on real devices.
 - L5 (2026-12-28) Differences from the mockup: "Editar" on a phone tattoo sits under the title, not over the image.
   Waiting for the owner's validation before any push.
+- L6 (2026-12-28) "todo OK por mi parte". The independent verifier then found two phone defects (archive button spilling out, "Volver" covering
+  messages); both fixed and checked at 390px, `npm run check` passes (180 tests). Left as is: an archived tattoo still counts and can
+  give the client its image; nothing happens on tapping the final design if the image list failed to load.

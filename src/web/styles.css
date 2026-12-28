@@ -436,6 +436,7 @@ input {
   right: 0;
   top: calc(100% + 0.25rem);
   z-index: 1;
+  max-width: none;
   white-space: nowrap;
 }
 
@@ -758,40 +759,44 @@ label {
 /* Phone: the final design fills the top of the tattoo record, under the way back. */
 @media (max-width: 39.99rem) {
   main[data-screen='project'] {
-    padding-top: 0;
     padding-bottom: calc(10rem + env(safe-area-inset-bottom));
-  }
-
-  main[data-screen='project'] > .back {
-    position: absolute;
-    top: max(1rem, env(safe-area-inset-top));
-    left: 1rem;
-    z-index: 1;
   }
 
   main[data-screen='project'] .record {
     display: contents;
   }
 
-  main[data-screen='project'] .card.hero {
-    order: -1;
-    margin: 0 -1rem;
-    padding: 0;
-    border-radius: 0;
-  }
+  /* Only when nothing else comes first: a message or a notice must not be covered. */
+  main[data-screen='project']:has(> .back:first-child):has(.hero) {
+    padding-top: 0;
 
-  .card.hero button {
-    border-radius: 0;
-  }
+    > .back {
+      position: absolute;
+      top: max(1rem, env(safe-area-inset-top));
+      left: 1rem;
+      z-index: 1;
+    }
 
-  .card.hero img {
-    aspect-ratio: 39 / 34;
-  }
+    .card.hero {
+      order: -1;
+      margin: 0 -1rem;
+      padding: 0;
+      border-radius: 0;
+    }
 
-  /* Without a design, leave room for the way back. */
-  .card.hero .empty {
-    padding-top: 4.5rem;
-    border-radius: 0;
+    .hero button,
+    .hero .empty {
+      border-radius: 0;
+    }
+
+    .hero img {
+      aspect-ratio: 39 / 34;
+    }
+
+    /* Without a design, leave room for the way back. */
+    .hero .empty {
+      padding-top: 4.5rem;
+    }
   }
 
   main[data-screen='project'] .attachments {
