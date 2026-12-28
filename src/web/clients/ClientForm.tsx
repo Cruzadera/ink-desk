@@ -6,8 +6,14 @@ import { ClientList, FAILURES } from './views'
 
 const INVALID_PHONE = 'Escribe un teléfono válido. Si no es de España, empieza por + y el prefijo.'
 
+interface Props {
+  client?: Client
+  /** Used inside another flow: it takes the saved or chosen client instead of opening its screen. */
+  onSaved?: (client: Client) => void
+}
+
 /** Creates a client, or edits the one given. */
-export function ClientForm({ client }: { client?: Client }) {
+export function ClientForm({ client, onSaved }: Props) {
   const [name, setName] = useState(client?.name ?? '')
   const [phone, setPhone] = useState(client?.phone ?? '')
   const [notes, setNotes] = useState(client?.notes ?? '')
@@ -25,6 +31,7 @@ export function ClientForm({ client }: { client?: Client }) {
     setSaving(false)
     if (result.kind === 'duplicate') setMatches(result.matches)
     else if (result.kind !== 'saved') setError(FAILURES[result.kind])
+    else if (onSaved) onSaved(result.client)
     else if (client) goBack(`/clients/${client.id}`)
     else navigate(`/clients/${result.client.id}`, true)
   }
@@ -67,7 +74,22 @@ export function ClientForm({ client }: { client?: Client }) {
       {matches.length > 0 && (
         <section className="card" role="alert">
           <h2>Ya hay un cliente con este teléfono</h2>
-          <ClientList clients={matches} />
+          {onSaved ? (
+            <div className="actions">
+              {matches.map((match) => (
+                <button
+                  key={match.id}
+                  type="button"
+                  className="button"
+                  onClick={() => onSaved(match)}
+                >
+                  Usar {match.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <ClientList clients={matches} />
+          )}
           <button
             type="button"
             className="button"

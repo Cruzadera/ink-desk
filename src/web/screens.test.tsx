@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { AppointmentRecord, SameStartWarning } from './appointments/views'
 import { ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
@@ -31,7 +32,7 @@ function view(path: string) {
   if (name === 'client-search') return <ClientList clients={[client]} />
   if (name === 'client') return <ClientRecord client={client} onArchive={() => {}} />
   if (name === 'project') return <ProjectRecord project={project} />
-  return <Screen name={name} />
+  return <Screen name={name as PlaceholderName} />
 }
 
 const links = (path: string) => {
@@ -42,13 +43,19 @@ const links = (path: string) => {
 // The paths of docs/validation.md, walked through the links of each placeholder.
 describe('validation scenarios', () => {
   it.each([
-    ['a new client gets an appointment', ['/', '/appointments/new', '/']],
+    ['a new client gets an appointment', ['/', '/appointments/new']],
     [
       'a returning client wants another tattoo',
       ['/', '/clients', '/clients/example', '/clients/example/projects/new'],
     ],
-    ['the next session is moved', ['/', '/appointments/example', '/appointments/new']],
-    ['the next session of a tattoo is scheduled', ['/projects/example', '/appointments/new']],
+    [
+      'a client is booked from their record',
+      ['/clients/example', '/clients/example/appointments/new'],
+    ],
+    [
+      'the next session of a tattoo is scheduled',
+      ['/projects/example', '/projects/example/appointments/new'],
+    ],
   ])('%s', (_, path) => {
     path.slice(1).forEach((next, index) => expect(links(path[index]!)).toContain(next))
   })
@@ -87,4 +94,36 @@ it('shows a listed tattoo with its image or a placeholder, and names its status'
   expect(list(null)).not.toContain('<img')
   expect(list(null)).toContain('class="thumb empty"')
   expect(list(null)).toMatch(/class="status pending">Pendiente</)
+})
+
+const appointment = {
+  id: 'appointment-1',
+  projectId: 'project-1',
+  clientId: 'client-1',
+  clientName: 'Lucía',
+  projectDescription: '',
+  startsAt: '2027-01-04T16:00:00.000Z',
+  priceCents: 8050,
+  status: 'pending' as const,
+}
+
+it('shows a saved appointment with its client, tattoo and price', () => {
+  const markup = renderToStaticMarkup(<AppointmentRecord appointment={appointment} />)
+
+  expect(markup).toContain('lunes, 4 de enero de 2027, 17:00')
+  expect(markup).toContain('80,50 €')
+  expect(markup).toContain('Pendiente')
+  expect(markup).toContain('href="/clients/client-1"')
+  expect(markup).toContain('href="/projects/project-1"')
+  expect(markup).toContain('Tatuaje sin descripción')
+})
+
+it('warns about who already has that start and lets the artist save anyway', () => {
+  const markup = renderToStaticMarkup(
+    <SameStartWarning matches={[appointment]} onConfirm={() => {}} />,
+  )
+
+  expect(markup).toContain('role="alert"')
+  expect(markup).toContain('Lucía')
+  expect(markup).toContain('Guardar igualmente')
 })

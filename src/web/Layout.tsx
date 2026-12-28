@@ -10,7 +10,13 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: IconNa
   {
     to: '/',
     label: 'Agenda',
-    screens: ['agenda', 'appointment', 'new-appointment'],
+    screens: [
+      'agenda',
+      'appointment',
+      'new-appointment',
+      'client-appointment',
+      'project-appointment',
+    ],
     icon: 'calendar',
   },
   {

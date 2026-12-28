@@ -66,6 +66,7 @@ async function seed(target: Environment) {
     const sql = `${await readFile('migrations/0001_images.sql', 'utf8')}
       ${await readFile('migrations/0002_clients.sql', 'utf8')}
       ${await readFile('migrations/0003_projects.sql', 'utf8')}
+      ${await readFile('migrations/0004_appointments.sql', 'utf8')}
       CREATE TABLE client_images (client_id TEXT NOT NULL REFERENCES clients(id),
         image_id TEXT NOT NULL REFERENCES images(id));`
     for (const statement of statements(sql)) await env.DB.prepare(statement).run()
@@ -100,6 +101,10 @@ async function seed(target: Environment) {
       .bind(READY)
       .run()
     await env.DB.prepare("INSERT INTO project_images VALUES (?, 'project-1')").bind(READY).run()
+    await env.DB.prepare(
+      `INSERT INTO appointments (id, project_id, starts_at, price_cents, created_at)
+       VALUES ('appointment-1', 'project-1', '2027-01-04T16:00:00.000Z', 8050, '2026-12-28')`,
+    ).run()
   })
 }
 
@@ -147,6 +152,7 @@ describe('export', () => {
       client_images: 1,
       projects: 1,
       project_images: 1,
+      appointments: 1,
     })
     expect(manifest.files.map((file) => file.key)).toEqual([
       `images/${READY}/original`,
@@ -245,6 +251,12 @@ describe('restore', () => {
       expect(await project.json()).toMatchObject({ notes: 'Fictitious', finalImageId: READY })
       const attached = await app.request('http://localhost/api/projects/project-1/images', {}, _env)
       expect(await attached.json()).toMatchObject([{ id: READY }])
+      const booked = await app.request('http://localhost/api/appointments/appointment-1', {}, _env)
+      expect(await booked.json()).toMatchObject({
+        projectId: 'project-1',
+        startsAt: '2027-01-04T16:00:00.000Z',
+        priceCents: 8050,
+      })
       for (const variant of VARIANTS) {
         const restored = await (await api(`/${READY}/${variant}`)).arrayBuffer()
         expect(new Uint8Array(restored)).toEqual(files[variant])

@@ -2,6 +2,8 @@ const ROUTES = [
   ['/', 'agenda'],
   ['/appointments/new', 'new-appointment'],
   ['/appointments/:id', 'appointment'],
+  ['/clients/:id/appointments/new', 'client-appointment'],
+  ['/projects/:id/appointments/new', 'project-appointment'],
   ['/clients', 'client-search'],
   ['/clients/new', 'new-client'],
   ['/clients/:id', 'client'],

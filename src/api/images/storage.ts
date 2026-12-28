@@ -13,4 +13,6 @@ export interface Statement {
 
 export interface Database {
   prepare(sql: string): Statement
+  /** Runs the statements in one transaction. */
+  batch(statements: Statement[]): Promise<unknown>
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AppointmentPage, NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
@@ -28,6 +29,14 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <ProjectPage key={id} id={id} />
     case 'edit-project':
       return <EditProject key={id} id={id} />
+    case 'new-appointment':
+      return <NewAppointment />
+    case 'client-appointment':
+      return <NewAppointment key={id} clientId={id} />
+    case 'project-appointment':
+      return <NewAppointment key={id} projectId={id} />
+    case 'appointment':
+      return <AppointmentPage key={id} id={id} />
     default:
       return <Screen name={screen} />
   }

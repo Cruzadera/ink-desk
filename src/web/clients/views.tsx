@@ -74,6 +74,10 @@ export function ClientRecord({ client, busy, onArchive, children }: RecordProps)
             <Icon name="edit" />
             Editar
           </Link>
+          <Link to={`/clients/${client.id}/appointments/new`} className="button">
+            <Icon name="calendar" />
+            Nueva cita
+          </Link>
           <details className="menu">
             <summary className="button" aria-label="Más acciones">
               <Icon name="more" />
