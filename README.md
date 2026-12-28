@@ -10,6 +10,9 @@ or iPad yet, and images have not been tried on a deployment. The technical decis
 [docs/technical-decisions.md](docs/technical-decisions.md): React, TypeScript and Vite; a Hono API on Cloudflare Workers;
 D1 and private R2 storage; access through Cloudflare Access.
 
+The interface has phone, tablet and computer layouts. It follows the device's light or dark theme; Settings can force
+either one. The design rules are in [STYLE_GUIDE.md](STYLE_GUIDE.md).
+
 ## Local development
 
 Requires Node.js 22.19 or newer (see `.nvmrc`) and npm. No Cloudflare account, secret, or real data is needed.
