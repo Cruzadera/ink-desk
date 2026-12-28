@@ -36,5 +36,5 @@ Risk: item 4 (concurrent repeated creation).
   now answers 409 `already_saved` (RED 5 tests, then `npm run check` with 222 passing). Both re-run in the
   browser. The first has no automated test: the project has no DOM test setup.
 - L5 (2026-12-28). Accepted: two different bookings sent at the same instant for one start get no warning.
-  RDD off (global), so no native review. Pending: owner's local validation, push, and migration
+  RDD off (global), so no native review. Owner validated locally ("todo ok") and approved push, PR and merge. Pending: migration
   `0004_appointments.sql` on production (docs/images.md). Lists of appointments come with APP-09.
