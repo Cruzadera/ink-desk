@@ -6,6 +6,8 @@ describe('matchRoute', () => {
     ['/', 'agenda'],
     ['/appointments/new', 'new-appointment'],
     ['/appointments/example', 'appointment'],
+    ['/clients/example/appointments/new', 'client-appointment'],
+    ['/projects/example/appointments/new', 'project-appointment'],
     ['/clients', 'client-search'],
     ['/clients/example', 'client'],
     ['/projects/example', 'project'],

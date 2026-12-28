@@ -69,7 +69,7 @@ export function ProjectRecord({ project, clientName, children }: RecordProps) {
             <Icon name="edit" />
             Editar
           </Link>
-          <Link to="/appointments/new" className="button primary">
+          <Link to={`/projects/${project.id}/appointments/new`} className="button primary">
             <Icon name="plus" />
             Programar cita
           </Link>

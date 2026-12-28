@@ -1,0 +1,38 @@
+import type { Appointment, AppointmentStatus } from '../../shared/appointments'
+import { failure, load, request, type Failure } from '../api'
+
+export type Booking = {
+  id: string
+  date: string
+  time: string
+  priceCents: number | null
+  status: AppointmentStatus
+  allowSameStart: boolean
+} & ({ projectId: string } | { clientId: string; description: string })
+
+export type BookResult =
+  | { kind: 'saved'; appointment: Appointment }
+  | { kind: 'same-start'; matches: Appointment[] }
+  | { kind: 'already-saved'; appointment: Appointment }
+  | { kind: Failure }
+
+export const getAppointment = (id: string, signal?: AbortSignal) =>
+  load<Appointment>(`/appointments/${encodeURIComponent(id)}`, signal)
+
+export async function bookAppointment(booking: Booking): Promise<BookResult> {
+  try {
+    const response = await request('/appointments', 'POST', booking)
+    if (response.status === 409) {
+      const body = (await response.json()) as
+        | { error: 'same_start'; matches: Appointment[] }
+        | { error: 'already_saved'; appointment: Appointment }
+      return body.error === 'same_start'
+        ? { kind: 'same-start', matches: body.matches }
+        : { kind: 'already-saved', appointment: body.appointment }
+    }
+    if (!response.ok) return { kind: failure(response) }
+    return { kind: 'saved', appointment: (await response.json()) as Appointment }
+  } catch {
+    return { kind: 'error' }
+  }
+}

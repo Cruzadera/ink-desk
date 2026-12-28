@@ -315,6 +315,17 @@ input {
   padding-inline: 0;
 }
 
+/* A row that is chosen inside a flow, without leaving it. */
+.rows button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+}
+
 .row-text {
   flex: 1;
   display: grid;

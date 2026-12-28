@@ -40,6 +40,10 @@ export type PlaceholderName = Exclude<
   | 'new-project'
   | 'project'
   | 'edit-project'
+  | 'appointment'
+  | 'new-appointment'
+  | 'client-appointment'
+  | 'project-appointment'
 >
 
 /** The screens of the sketches, those still without data. Their links follow docs/validation.md. */
@@ -48,22 +52,8 @@ export function Screen({ name }: { name: PlaceholderName }) {
     case 'agenda':
       return (
         <Placeholder title="Agenda" logo>
-          {action('/appointments/example', 'Cita de ejemplo')}
           {action('/clients', 'Buscar cliente')}
           {action('/appointments/new', '+ Nueva cita', true)}
-        </Placeholder>
-      )
-    case 'new-appointment':
-      return (
-        <Placeholder title="Nueva cita" parent="/">
-          {action('/', 'Guardar cita', true)}
-        </Placeholder>
-      )
-    case 'appointment':
-      return (
-        <Placeholder title="Cita" parent="/">
-          {action('/clients', 'Buscar cliente')}
-          {action('/appointments/new', 'Cambiar fecha')}
         </Placeholder>
       )
     case 'not-found':
