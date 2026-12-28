@@ -18,7 +18,15 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: ReactN
   {
     to: '/clients',
     label: 'Clientes',
-    screens: ['client-search', 'new-client', 'client', 'edit-client', 'project'],
+    screens: [
+      'client-search',
+      'new-client',
+      'client',
+      'edit-client',
+      'new-project',
+      'project',
+      'edit-project',
+    ],
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />
@@ -77,7 +85,10 @@ export function Layout({ screen, children }: { screen: ScreenName; children: Rea
       <main>
         {pending && screen !== 'settings' && (
           <p role="status">
-            <Link to="/settings">{pending}</Link>
+            {/* A project upload is followed on its own screen, the rest in Settings. */}
+            <Link to={upload.projectId ? `/projects/${upload.projectId}` : '/settings'}>
+              {pending}
+            </Link>
           </p>
         )}
         {children}

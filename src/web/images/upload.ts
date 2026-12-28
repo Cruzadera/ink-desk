@@ -11,6 +11,8 @@ export interface PreparedImage {
   id: string
   kind: ImageKind
   format: ImageFormat
+  /** The tattoo project it is attached to. */
+  projectId?: string
   files: Record<Variant, Blob>
 }
 
@@ -65,9 +67,9 @@ export async function uploadImage(image: PreparedImage, send: typeof fetch = fet
     throw new UploadError(MESSAGES[answer?.error ?? ''] ?? FAILED)
   }
 
-  const { id, kind, format, files } = image
+  const { id, kind, format, projectId, files } = image
   const sizes = Object.fromEntries(VARIANTS.map((variant) => [variant, files[variant].size]))
-  await step('POST', '', JSON.stringify({ id, kind, format, sizes }))
+  await step('POST', '', JSON.stringify({ id, kind, format, projectId, sizes }))
   // 409 here means an earlier attempt already finished, and only its answer was lost.
   for (const variant of VARIANTS) await step('PUT', `/${id}/${variant}`, files[variant], true)
   await step('POST', `/${id}/complete`)

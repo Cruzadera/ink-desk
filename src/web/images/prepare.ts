@@ -40,13 +40,18 @@ async function jpegCopy(source: HTMLImageElement, variant: Exclude<Variant, 'ori
 }
 
 /** Checks the file and makes its light copies on the device; the original is not touched. */
-export async function prepareImage(file: File, kind: ImageKind): Promise<PreparedImage> {
+export async function prepareImage(
+  file: File,
+  kind: ImageKind,
+  projectId?: string,
+): Promise<PreparedImage> {
   const format = await checkFile(file)
   const source = await decode(file)
   return {
     id: crypto.randomUUID(),
     kind,
     format,
+    projectId,
     files: {
       original: file,
       view: await jpegCopy(source, 'view'),
