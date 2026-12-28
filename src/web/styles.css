@@ -1,9 +1,11 @@
 :root {
-  /* Taken from the studio logo. Gold fails contrast as text on white: use it behind or on black. */
+  /* Taken from the studio logo. Gold fails contrast as text on a light ground: use it behind or on black. */
   --black: #0b0b09;
   --gold: #eac012;
   --white: #ffffff;
-  --bg: var(--white);
+  /* Warm paper of the light theme, to sit with the gold. */
+  --cream: #faf6ea;
+  --bg: var(--cream);
   --ink: var(--black);
   --muted: #55524a;
   --line: #b9b5aa;

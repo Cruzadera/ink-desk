@@ -5,7 +5,7 @@ The values live in [src/web/styles.css](src/web/styles.css).
 
 ## Principles
 
-- Paper and ink: a plain ground and strong text, so the studio's drawings stand out.
+- Paper and ink: a plain ground (cream in the light theme, never pure white) and strong text, so the studio's drawings stand out.
 - Flat: thin borders, no shadows or gradients.
 - Phone and tablet come first; the computer layout follows.
 
@@ -15,7 +15,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 
 | Variable  | Light     | Dark      | Use                                |
 | --------- | --------- | --------- | ---------------------------------- |
-| `--bg`    | `#ffffff` | `#121210` | Page, fields, dialogs              |
+| `--bg`    | `#faf6ea` | `#121210` | Page, fields, dialogs              |
 | `--ink`   | `#0b0b09` | `#f4f0ea` | Text, outlined buttons             |
 | `--muted` | `#55524a` | `#b3aea3` | Secondary text                     |
 | `--line`  | `#b9b5aa` | `#66635a` | Borders of cards and controls      |

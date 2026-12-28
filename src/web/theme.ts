@@ -37,6 +37,6 @@ function syncBrowserColor(theme: Theme) {
   if (typeof document === 'undefined') return
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const scheme = theme === 'auto' ? (meta.media.includes('dark') ? 'dark' : 'light') : theme
-    meta.content = scheme === 'dark' ? '#121210' : '#ffffff'
+    meta.content = scheme === 'dark' ? '#121210' : '#faf6ea'
   }
 }
