@@ -84,6 +84,26 @@ export function weekOf(date: string): string[] {
   return Array.from({ length: 7 }, (_, day) => addDays(monday, day))
 }
 
+/** The same day `months` away, or the last one of that month when it is shorter. */
+export function addMonths(date: string, months: number): string {
+  const first = asDate(`${date.slice(0, 7)}-01`)
+  first.setUTCMonth(first.getUTCMonth() + months)
+  const end = new Date(first)
+  end.setUTCMonth(end.getUTCMonth() + 1, 0)
+  const day = Math.min(Number(date.slice(8)), end.getUTCDate())
+  return addDays(first.toISOString().slice(0, 10), day - 1)
+}
+
+/** The dates of the whole weeks that cover the month of `date`, Monday first. */
+export function monthGrid(date: string): string[] {
+  const first = `${date.slice(0, 7)}-01`
+  const last = addDays(addMonths(first, 1), -1)
+  const end = weekOf(last)[6]!
+  const days = [weekOf(first)[0]!]
+  while (days.at(-1)! < end) days.push(addDays(days.at(-1)!, 1))
+  return days
+}
+
 const dayPart = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat('es-ES', { ...options, timeZone: 'UTC' })
   return (date: string) => format.format(asDate(date))
@@ -91,6 +111,18 @@ const dayPart = (options: Intl.DateTimeFormatOptions) => {
 
 export const formatWeekday = dayPart({ weekday: 'short' })
 export const formatLongDay = dayPart({ weekday: 'long', day: 'numeric', month: 'long' })
+export const formatMonth = dayPart({ month: 'long', year: 'numeric' })
+
+const weekRange = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+export const formatWeek = (date: string) => {
+  const week = weekOf(date)
+  return weekRange.formatRange(asDate(week[0]!), asDate(week[6]!))
+}
 
 /** Cents of a price typed in euros, null when left empty, undefined when it is not a price. */
 export function parsePrice(typed: string): number | null | undefined {

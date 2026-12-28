@@ -15,11 +15,15 @@ import { useHealth } from './useHealth'
 function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
   const id = path.split('/')[2]!
   switch (screen) {
-    // One element for the three, so the week stays loaded while moving around it.
+    // One element for all of them, so the week stays loaded while moving around it.
     case 'agenda':
       return <Agenda />
     case 'day':
       return <Agenda date={id} />
+    case 'week':
+      return <Agenda view="week" date={id} />
+    case 'month':
+      return <Agenda view="month" date={id} />
     case 'appointment':
       return <Agenda appointmentId={id} />
     // One element for both, so the list keeps its search while a client is opened.

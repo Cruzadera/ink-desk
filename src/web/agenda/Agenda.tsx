@@ -1,21 +1,22 @@
-// Container of the agenda: the day shown, its week and the appointment open beside it.
+// Container of the agenda: the period shown and, on the day view, the appointment open beside it.
 import { useState } from 'react'
-import { isDate, studioDate, weekOf } from '../../shared/appointments'
+import { isDate, monthGrid, studioDate, weekOf } from '../../shared/appointments'
 import { getAppointment, listAppointments } from '../appointments/api'
 import { AppointmentDetail } from '../appointments/Appointments'
 import { APPOINTMENT_FAILURES } from '../appointments/views'
 import { BackLink } from '../router'
 import { useLoaded } from '../useLoaded'
-import { AgendaView, onDay } from './views'
+import { AgendaView, onDay, type View } from './views'
 
 interface Props {
+  view?: View
   /** A day chosen on the calendar. */
   date?: string
   /** An open appointment, whose day is shown. */
   appointmentId?: string
 }
 
-export function Agenda({ date, appointmentId }: Props) {
+export function Agenda({ view = 'day', date, appointmentId }: Props) {
   const today = studioDate(new Date())
   const [open] = useLoaded(appointmentId ?? '', async (signal) =>
     appointmentId ? getAppointment(appointmentId, signal) : { kind: 'not-found' as const },
@@ -28,16 +29,24 @@ export function Agenda({ date, appointmentId }: Props) {
   const day = chosen ?? (appointmentId ? shown : today)
   if (day !== shown) setShown(day)
 
-  const week = weekOf(day)
-  const [result] = useLoaded(week[0]!, (signal) => listAppointments(week[0]!, week[6]!, signal))
+  const days = view === 'month' ? monthGrid(day) : weekOf(day)
+  const [from, to] = [days[0]!, days.at(-1)!]
+  const [result] = useLoaded(`${from} ${to}`, (signal) => listAppointments(from, to, signal))
   const appointments = result?.kind === 'loaded' ? result.value : null
   const first = onDay(appointments ?? [], day).find((item) => item.status !== 'cancelled')
-  const selected = appointmentId ?? first?.id
+  // The week and the month take the whole width: an appointment opens on its day.
+  const selected = view === 'day' ? (appointmentId ?? first?.id) : undefined
 
   return (
-    <div className={appointmentId ? 'agenda open' : 'agenda'}>
+    <div className={`agenda ${view}-view${appointmentId ? ' open' : ''}`}>
       <div className="agenda-list">
-        <AgendaView date={day} today={today} appointments={appointments} selected={selected} />
+        <AgendaView
+          view={view}
+          date={day}
+          today={today}
+          appointments={appointments}
+          selected={selected}
+        />
         {result === null && <p role="status">Cargando…</p>}
         {result && result.kind !== 'loaded' && (
           <p role="alert">{APPOINTMENT_FAILURES[result.kind]}</p>
