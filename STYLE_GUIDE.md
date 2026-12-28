@@ -49,6 +49,9 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | Secondary action | `.button`, outlined                                         |
 | Grouped content  | `.card`, 1.25rem radius, with an `h2` title (or a `legend`) |
 | Form control     | `label.field`: the label above the control                  |
+| Text field       | Full width, pill shape; a text area has a 1.25rem radius    |
+| Form             | `.form`: one column, narrow                                 |
+| List of records  | `.rows`: one bordered link per record, name over detail     |
 | Navigation entry | 24x24 stroke icon (`aria-hidden`) plus a short label        |
 
 ## Layouts

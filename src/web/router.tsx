@@ -5,7 +5,7 @@ const NAVIGATED = 'inkdesk:navigated'
 // How many screens of this app are behind the current one. It survives a reload.
 const depth = () => (history.state as { depth?: number } | null)?.depth ?? 0
 
-function navigate(path: string, replace = false) {
+export function navigate(path: string, replace = false) {
   if (replace || path === location.pathname) history.replaceState({ depth: depth() }, '', path)
   else history.pushState({ depth: depth() + 1 }, '', path)
   window.scrollTo(0, 0)
@@ -53,6 +53,12 @@ export function Link({ to, className, current, children }: LinkProps) {
   )
 }
 
+/** Goes to the previous screen, or to `fallback` when the app was opened on this one. */
+export function goBack(fallback: string) {
+  if (depth() > 0) history.back()
+  else navigate(fallback, true)
+}
+
 /** Returns to the previous screen, or to `fallback` when the app was opened on this one. */
 export function BackLink({ fallback }: { fallback: string }) {
   return (
@@ -62,8 +68,7 @@ export function BackLink({ fallback }: { fallback: string }) {
       onClick={(event) => {
         if (!isPlainClick(event)) return
         event.preventDefault()
-        if (depth() > 0) history.back()
-        else navigate(fallback, true)
+        goBack(fallback)
       }}
     >
       ‹ Volver
