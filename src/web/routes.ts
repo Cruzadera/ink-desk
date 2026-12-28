@@ -1,0 +1,24 @@
+const ROUTES = [
+  ['/', 'agenda'],
+  ['/appointments/new', 'new-appointment'],
+  ['/appointments/:id', 'appointment'],
+  ['/clients', 'client-search'],
+  ['/clients/:id', 'client'],
+  ['/projects/:id', 'project'],
+  ['/settings', 'settings'],
+] as const
+
+export type ScreenName = (typeof ROUTES)[number][1] | 'not-found'
+
+/** Says which screen a path opens. Order matters: fixed paths come before `:id`. */
+export function matchRoute(path: string): ScreenName {
+  const parts = path.replace(/(?<=.)\/$/, '').split('/')
+  const route = ROUTES.find(([pattern]) => {
+    const expected = pattern.split('/')
+    return (
+      expected.length === parts.length &&
+      expected.every((part, index) => (part.startsWith(':') ? parts[index] : part === parts[index]))
+    )
+  })
+  return route ? route[1] : 'not-found'
+}
