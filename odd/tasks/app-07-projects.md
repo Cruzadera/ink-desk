@@ -37,3 +37,7 @@ Assumptions (not asked by the issue):
   final design; phone light, computer light, tablet dark. Not tried on real devices or a Cloudflare account.
 - L6 (2026-12-28) Settings still lists every image, those of projects included.
 - Next: owner's validation, then push and PR.
+- L7 (2026-12-28) "vale el fondo de la app me gusta el color crema que has dado pero necesito que hagas como ventanas en las
+  pantallas y dichas ventanas si tengan el fondo blanco. Porque ahora queda un poco raro el logo". S8 now means: cream
+  page, screen content in white windows; the dark theme keeps its colors. Done, `npm run check` passes (175 tests),
+  checked in the browser. Waiting for the owner's validation.

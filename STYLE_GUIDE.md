@@ -5,7 +5,7 @@ The values live in [src/web/styles.css](src/web/styles.css).
 
 ## Principles
 
-- Paper and ink: a plain ground (cream in the light theme, never pure white) and strong text, so the studio's drawings stand out.
+- Paper and ink: a cream page with white windows on top (light theme) and strong text, so the studio's drawings stand out.
 - Flat: thin borders, no shadows or gradients.
 - Phone and tablet come first; the computer layout follows.
 
@@ -13,14 +13,15 @@ The values live in [src/web/styles.css](src/web/styles.css).
 
 Use the variables for theme colors, not raw values. Each theme gives them its own value.
 
-| Variable  | Light     | Dark      | Use                                |
-| --------- | --------- | --------- | ---------------------------------- |
-| `--bg`    | `#faf6ea` | `#121210` | Page, fields, dialogs              |
-| `--ink`   | `#0b0b09` | `#f4f0ea` | Text, outlined buttons             |
-| `--muted` | `#55524a` | `#b3aea3` | Secondary text                     |
-| `--line`  | `#b9b5aa` | `#66635a` | Borders of cards and controls      |
-| `--nav`   | `#0b0b09` | `#232320` | Navigation bar, with white text    |
-| `--gold`  | `#eac012` | `#eac012` | Primary action and current section |
+| Variable    | Light     | Dark      | Use                                |
+| ----------- | --------- | --------- | ---------------------------------- |
+| `--bg`      | `#faf6ea` | `#121210` | Page                               |
+| `--surface` | `#ffffff` | `#121210` | Windows, fields, buttons, dialogs  |
+| `--ink`     | `#0b0b09` | `#f4f0ea` | Text, outlined buttons             |
+| `--muted`   | `#55524a` | `#b3aea3` | Secondary text                     |
+| `--line`    | `#b9b5aa` | `#66635a` | Borders of cards and controls      |
+| `--nav`     | `#0b0b09` | `#232320` | Navigation bar, with white text    |
+| `--gold`    | `#eac012` | `#eac012` | Primary action and current section |
 
 - Gold marks only the primary action, the current section and the selected option.
 - Text on gold is always `--black`. Never use gold as text on a light ground (contrast 1.7:1).
@@ -47,6 +48,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | Buttons, selects | Pill shape, at least 2.75rem high                           |
 | Primary action   | `.button.primary`; one per screen                           |
 | Secondary action | `.button`, outlined                                         |
+| Window           | Screen content sits in `.card`, never loose on the page     |
 | Grouped content  | `.card`, 1.25rem radius, with an `h2` title (or a `legend`) |
 | Form control     | `label.field`: the label above the control                  |
 | Text field       | Full width, pill shape; a text area has a 1.25rem radius    |

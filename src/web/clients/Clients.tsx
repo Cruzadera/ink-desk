@@ -28,20 +28,22 @@ export function ClientSearch() {
     <>
       <BackLink fallback="/" />
       <h1>Clientes</h1>
-      <label className="field">
-        Buscar por nombre o teléfono
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-      </label>
-      <p role="status">
-        {!answer && 'Cargando…'}
-        {result?.kind === 'loaded' &&
-          result.value.length === 0 &&
-          (answer?.query.trim()
-            ? 'No hay ningún cliente que coincida.'
-            : 'Todavía no hay clientes.')}
-      </p>
-      {result && result.kind !== 'loaded' && <p role="alert">{FAILURES[result.kind]}</p>}
-      {result?.kind === 'loaded' && <ClientList clients={result.value} />}
+      <section className="card">
+        <label className="field">
+          Buscar por nombre o teléfono
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <p role="status">
+          {!answer && 'Cargando…'}
+          {result?.kind === 'loaded' &&
+            result.value.length === 0 &&
+            (answer?.query.trim()
+              ? 'No hay ningún cliente que coincida.'
+              : 'Todavía no hay clientes.')}
+        </p>
+        {result && result.kind !== 'loaded' && <p role="alert">{FAILURES[result.kind]}</p>}
+        {result?.kind === 'loaded' && <ClientList clients={result.value} />}
+      </section>
       <div className="actions">
         <Link to="/clients/new" className="button primary">
           + Nuevo cliente
@@ -83,7 +85,7 @@ const Pending = ({ result }: { result: Loaded<Client> | null }) =>
 function ClientProjects({ clientId }: { clientId: string }) {
   const [result] = useLoaded(clientId, (signal) => listProjects(clientId, signal))
   return (
-    <section aria-labelledby="projects-title">
+    <section className="card" aria-labelledby="projects-title">
       <h2 id="projects-title">Tatuajes</h2>
       {!result && <p role="status">Cargando…</p>}
       {result && result.kind !== 'loaded' && <p role="alert">{PROJECT_FAILURES[result.kind]}</p>}

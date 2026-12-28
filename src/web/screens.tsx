@@ -14,10 +14,12 @@ function Placeholder({ title, parent, logo, children }: PlaceholderProps) {
   return (
     <>
       {parent && <BackLink fallback={parent} />}
-      {logo && <img className="logo" src="/logo.png" alt="Leptattoo Studio" />}
-      <h1>{title}</h1>
-      <p className="muted">Pantalla en preparación.</p>
-      <div className="actions">{children}</div>
+      <section className="card">
+        {logo && <img className="logo" src="/logo.png" alt="Leptattoo Studio" />}
+        <h1>{title}</h1>
+        <p className="muted">Pantalla en preparación.</p>
+        <div className="actions">{children}</div>
+      </section>
     </>
   )
 }

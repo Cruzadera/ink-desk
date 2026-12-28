@@ -6,6 +6,8 @@
   /* Warm paper of the light theme, to sit with the gold. */
   --cream: #faf6ea;
   --bg: var(--cream);
+  /* Windows and controls, on top of the page. */
+  --surface: var(--white);
   --ink: var(--black);
   --muted: #55524a;
   --line: #b9b5aa;
@@ -22,6 +24,7 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
     --bg: #121210;
+    --surface: #121210;
     --ink: #f4f0ea;
     --muted: #b3aea3;
     --line: #66635a;
@@ -37,6 +40,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #121210;
+  --surface: #121210;
   --ink: #f4f0ea;
   --muted: #b3aea3;
   --line: #66635a;
@@ -168,6 +172,7 @@ nav a[aria-current] svg {
   padding: 0 1rem;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
+  background: var(--surface);
   text-decoration: none;
 }
 
@@ -210,7 +215,7 @@ input::file-selector-button {
   padding: 0 1rem;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -283,7 +288,7 @@ input::file-selector-button {
   padding: 0.5rem 1rem;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -308,6 +313,7 @@ input::file-selector-button {
 }
 
 .rows a {
+  background: var(--surface);
   display: grid;
   gap: 0.25rem;
   padding: 0.75rem 1rem;
@@ -327,10 +333,29 @@ input::file-selector-button {
 }
 
 .card {
+  background: var(--surface);
   min-width: 0;
   padding: 1.25rem 1rem;
   border: 1px solid var(--line);
   border-radius: 1.25rem;
+}
+
+.card .rows,
+.card .actions {
+  margin-top: 1rem;
+}
+
+main > .card + .card,
+main > .rows + .card {
+  margin-top: 1rem;
+}
+
+.card > :first-child {
+  margin-top: 0;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
 }
 
 .card h2 {
@@ -436,7 +461,7 @@ main h2 {
 dialog {
   border: 1.5px solid var(--line);
   border-radius: 1.25rem;
-  background: var(--bg);
+  background: var(--surface);
   color: inherit;
   text-align: center;
 }
@@ -487,22 +512,23 @@ dialog img {
     padding: 3rem;
   }
 
-  /* The screen with the logo splits in two: the studio on one side, the work on the other. */
-  main:has(.logo) {
+  /* The window with the logo splits in two: the studio on one side, the work on the other. */
+  .card:has(.logo) {
     display: grid;
     grid-template-columns: 18rem minmax(0, 1fr);
     column-gap: 3rem;
     align-content: start;
+    padding: 2rem;
   }
 
-  main:has(.logo) > * {
+  .card:has(.logo) > * {
     grid-column: 2;
   }
 
-  main:has(.logo) > .logo {
+  .card:has(.logo) > .logo {
     grid-column: 1;
-    grid-row: 1 / span 6;
-    align-self: start;
+    grid-row: 1 / span 3;
+    align-self: center;
     width: 100%;
   }
 

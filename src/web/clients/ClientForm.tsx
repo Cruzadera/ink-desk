@@ -35,7 +35,7 @@ export function ClientForm({ client }: { client?: Client }) {
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form className="card form" onSubmit={submit} noValidate>
       <label className="field">
         Nombre
         <input

@@ -46,7 +46,7 @@ export function ProjectForm({ project, clientId }: Props) {
   }
 
   return (
-    <form className="form" onSubmit={(event) => void submit(event)}>
+    <form className="card form" onSubmit={(event) => void submit(event)}>
       <p className="muted">Todos los datos son opcionales.</p>
       <label className="field">
         Idea o descripción
