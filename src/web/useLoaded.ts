@@ -13,6 +13,8 @@ export function useLoaded<T>(key: string, fetcher: (signal: AbortSignal) => Prom
     // The key says what is loaded; the fetcher is a new function on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  const set = (value: T) => setAnswer({ key, result: { kind: 'loaded', value } })
+  // A change that finishes after moving on to another key must not replace what that one loaded.
+  const set = (value: T) =>
+    setAnswer((last) => (last?.key === key ? { key, result: { kind: 'loaded', value } } : last))
   return [answer?.key === key ? answer.result : null, set] as const
 }

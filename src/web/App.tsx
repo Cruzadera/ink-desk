@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Agenda } from './agenda/Agenda'
-import { NewAppointment } from './appointments/Appointments'
+import { EditAppointment, NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
@@ -26,6 +26,8 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <Agenda view="month" date={id} />
     case 'appointment':
       return <Agenda appointmentId={id} />
+    case 'edit-appointment':
+      return <EditAppointment key={id} id={id} />
     // One element for both, so the list keeps its search while a client is opened.
     case 'client-search':
       return <Clients />

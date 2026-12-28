@@ -5,6 +5,7 @@ const ROUTES = [
   ['/months/:date', 'month'],
   ['/appointments/new', 'new-appointment'],
   ['/appointments/:id', 'appointment'],
+  ['/appointments/:id/edit', 'edit-appointment'],
   ['/clients/:id/appointments/new', 'client-appointment'],
   ['/projects/:id/appointments/new', 'project-appointment'],
   ['/clients', 'client-search'],

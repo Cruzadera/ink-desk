@@ -1,14 +1,16 @@
 // Containers of the appointment screens: they load, the form and views show.
-import type { Appointment } from '../../shared/appointments'
+import { useState } from 'react'
+import type { Appointment, AppointmentStatus } from '../../shared/appointments'
 import type { Loaded } from '../api'
 import { getClient } from '../clients/api'
 import { Images } from '../images/Images'
 import { getProject } from '../projects/api'
 import { BackLink } from '../router'
 import { useLoaded } from '../useLoaded'
-import { getAppointment } from './api'
+import { changeAppointment, getAppointment, unchanged } from './api'
 import { AppointmentForm } from './AppointmentForm'
-import { APPOINTMENT_FAILURES, AppointmentRecord } from './views'
+import { EditForm } from './EditForm'
+import { APPOINTMENT_FAILURES, AppointmentRecord, ChangedElsewhere } from './views'
 
 const Pending = ({ result }: { result: Loaded<unknown> | null }) =>
   result && result.kind !== 'loaded' ? (
@@ -52,29 +54,110 @@ export function NewAppointment({ clientId, projectId }: { clientId?: string; pro
   )
 }
 
-/** An appointment with what is needed to prepare it: the client, the tattoo and its images. */
-export function AppointmentDetail({ id }: { id: string }) {
-  const [result] = useLoaded(id, (signal) => getAppointment(id, signal))
-  if (result?.kind !== 'loaded') return <Pending result={result} />
-  return <Session appointment={result.value} />
+interface DetailProps {
+  id: string
+  /** Tells what shows the appointment elsewhere that it has changed. */
+  onChanged?: (appointment: Appointment) => void
 }
 
-function Session({ appointment }: { appointment: Appointment }) {
-  const { clientId, projectId } = appointment
+/** An appointment with what is needed to prepare it: the client, the tattoo and its images. */
+export function AppointmentDetail({ id, onChanged }: DetailProps) {
+  const [result, setResult] = useLoaded(id, (signal) => getAppointment(id, signal))
+  if (result?.kind !== 'loaded') return <Pending result={result} />
+  return (
+    <Session
+      appointment={result.value}
+      onCurrent={(appointment) => {
+        setResult(appointment)
+        onChanged?.(appointment)
+      }}
+    />
+  )
+}
+
+interface SessionProps {
+  appointment: Appointment
+  onCurrent: (appointment: Appointment) => void
+}
+
+function Session({ appointment, onCurrent }: SessionProps) {
+  const { id, clientId, projectId } = appointment
   const [project] = useLoaded(projectId, (signal) => getProject(projectId, signal))
   // Only the WhatsApp chat depends on the client, so the rest works without it.
   const [client] = useLoaded(clientId, (signal) => getClient(clientId, signal))
+  // Null while untouched, so it follows what is stored.
+  const [draft, setDraft] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function change(changes: { status?: AppointmentStatus; notes?: string }) {
+    setSaving(true)
+    const result = await changeAppointment(id, { ...unchanged(appointment), ...changes })
+    setSaving(false)
+    setConflict(result.kind === 'changed')
+    setError(null)
+    if (result.kind === 'saved') {
+      if (changes.notes !== undefined) setDraft(null)
+      onCurrent(result.appointment)
+    } else if (result.kind === 'changed') onCurrent(result.appointment)
+    // Neither a status nor notes take a new start, so there is nothing to warn about.
+    else if (result.kind !== 'same-start') setError(APPOINTMENT_FAILURES[result.kind])
+  }
+
   return (
     <AppointmentRecord
       appointment={appointment}
       phone={client?.kind === 'loaded' ? client.value.phone : undefined}
       notes={project?.kind === 'loaded' ? project.value.notes : undefined}
+      onStatus={(status) => void change({ status })}
+      busy={saving}
     >
+      {conflict && <ChangedElsewhere appointment={appointment} />}
+      {error && <p role="alert">{error}</p>}
+      <form
+        className="card"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void change({ notes: draft ?? appointment.notes })
+        }}
+      >
+        <div className="form">
+          <label className="field">
+            Notas de la sesión
+            <textarea
+              rows={4}
+              value={draft ?? appointment.notes}
+              disabled={saving}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </label>
+          <button type="submit" className="button" disabled={saving || draft === null}>
+            Guardar notas
+          </button>
+        </div>
+      </form>
+      <Images projectId={projectId} appointmentId={id} />
       {project?.kind === 'loaded' ? (
         <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
       ) : (
         <Pending result={project} />
       )}
     </AppointmentRecord>
+  )
+}
+
+export function EditAppointment({ id }: { id: string }) {
+  const [result, setResult] = useLoaded(id, (signal) => getAppointment(id, signal))
+  return (
+    <>
+      <BackLink fallback={`/appointments/${id}`} />
+      <h1>Editar cita</h1>
+      {result?.kind === 'loaded' ? (
+        <EditForm appointment={result.value} onCurrent={setResult} />
+      ) : (
+        <Pending result={result} />
+      )}
+    </>
   )
 }

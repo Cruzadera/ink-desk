@@ -44,6 +44,7 @@ export async function prepareImage(
   file: File,
   kind: ImageKind,
   projectId?: string,
+  appointmentId?: string,
 ): Promise<PreparedImage> {
   const format = await checkFile(file)
   const source = await decode(file)
@@ -52,6 +53,7 @@ export async function prepareImage(
     kind,
     format,
     projectId,
+    appointmentId,
     files: {
       original: file,
       view: await jpegCopy(source, 'view'),

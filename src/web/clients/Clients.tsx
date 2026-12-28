@@ -1,6 +1,8 @@
 // Containers of the client screens: they load and save, the views only show.
 import { useEffect, useState } from 'react'
 import type { Client, ListedClient } from '../../shared/clients'
+import { listClientAppointments } from '../appointments/api'
+import { AppointmentHistory, APPOINTMENT_FAILURES } from '../appointments/views'
 import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
 import { BackLink, Link } from '../router'
@@ -116,6 +118,17 @@ function ClientProjects({ clientId }: { clientId: string }) {
   )
 }
 
+function ClientHistory({ clientId }: { clientId: string }) {
+  const [result] = useLoaded(clientId, (signal) => listClientAppointments(clientId, signal))
+  if (!result) return <p role="status">Cargando…</p>
+  if (result.kind !== 'loaded') return <p role="alert">{APPOINTMENT_FAILURES[result.kind]}</p>
+  return result.value.length ? (
+    <AppointmentHistory appointments={result.value} />
+  ) : (
+    <p className="muted">Todavía no hay citas.</p>
+  )
+}
+
 function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [result, setResult] = useClient(id)
   const [busy, setBusy] = useState(false)
@@ -136,7 +149,12 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
     <>
       <BackLink fallback="/clients" />
       {result?.kind === 'loaded' ? (
-        <ClientRecord client={result.value} busy={busy} onArchive={(next) => void archive(next)}>
+        <ClientRecord
+          client={result.value}
+          busy={busy}
+          onArchive={(next) => void archive(next)}
+          history={<ClientHistory clientId={id} />}
+        >
           <ClientProjects clientId={id} />
         </ClientRecord>
       ) : (

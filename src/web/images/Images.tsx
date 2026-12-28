@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import type { ImageKind, StoredImage } from '../../shared/images'
 import { request } from '../api'
 import { Icon } from '../ui/Icon'
@@ -27,11 +27,13 @@ interface Props {
   projectId?: string
   finalImageId?: string | null
   onFinal?: (imageId: string | null) => void
+  /** Shows and uploads the progress photos of one session of that tattoo. */
+  appointmentId?: string
   /** Only to look at them, as while preparing a session. */
   readOnly?: boolean
 }
 
-export function Images({ projectId, finalImageId, onFinal, readOnly }: Props) {
+export function Images({ projectId, finalImageId, onFinal, appointmentId, readOnly }: Props) {
   const [images, setImages] = useState<StoredImage[]>([])
   const [listFailed, setListFailed] = useState(false)
   const [kind, setKind] = useState<ImageKind>('reference')
@@ -69,21 +71,32 @@ export function Images({ projectId, finalImageId, onFinal, readOnly }: Props) {
     const file = input.files?.[0]
     // Allows choosing the same file again.
     input.value = ''
-    if (file) void uploadStore.send(() => prepareImage(file, kind, projectId), projectId)
+    if (!file) return
+    void uploadStore.send(
+      () => prepareImage(file, kind, projectId, appointmentId),
+      projectId,
+      appointmentId,
+    )
   }
 
+  const titleId = useId()
   const uploading = upload.kind === 'uploading'
   // The upload is shared by every screen: only its own one reports it.
-  const own = upload.projectId === projectId
-  const label = (image: StoredImage) =>
-    image.id === finalImageId ? 'Diseño final' : KIND_LABELS[image.kind]
+  const own = upload.projectId === projectId && upload.appointmentId === appointmentId
+  const label = (image: StoredImage) => {
+    if (image.id === finalImageId) return 'Diseño final'
+    return image.appointmentId ? 'Foto de sesión' : KIND_LABELS[image.kind]
+  }
   // On a tattoo, the agreed design is shown apart and larger.
   const final = images.find((image) => image.id === finalImageId)
-  const listed = images.filter((image) => image !== final)
+  // A session shows its own photos, and to prepare it only the references and sketches.
+  const listed = appointmentId
+    ? images.filter((image) => image.appointmentId === appointmentId)
+    : images.filter((image) => image !== final && !(readOnly && image.appointmentId))
 
   return (
     <>
-      {projectId && (
+      {projectId && !appointmentId && (
         <section className="card hero" aria-label="Diseño final">
           {finalImageId ? (
             <button type="button" onClick={() => final && setOpen(final)}>
@@ -103,27 +116,35 @@ export function Images({ projectId, finalImageId, onFinal, readOnly }: Props) {
       )}
       {/* Only to look at, an empty window would say nothing. */}
       {(!readOnly || listed.length > 0 || listFailed) && (
-        <section className="card attachments" aria-labelledby="images-title">
-          <h2 id="images-title">{projectId ? 'Referencias y bocetos' : 'Imágenes'}</h2>
+        <section className="card attachments" aria-labelledby={titleId}>
+          <h2 id={titleId}>
+            {appointmentId
+              ? 'Fotos de la sesión'
+              : projectId
+                ? 'Referencias y bocetos'
+                : 'Imágenes'}
+          </h2>
           {!readOnly && (
             <>
               <div className="upload">
-                <label className="field">
-                  Tipo
-                  <select
-                    value={kind}
-                    onChange={(event) => setKind(event.target.value as ImageKind)}
-                  >
-                    {Object.entries(KIND_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {!appointmentId && (
+                  <label className="field">
+                    Tipo
+                    <select
+                      value={kind}
+                      onChange={(event) => setKind(event.target.value as ImageKind)}
+                    >
+                      {Object.entries(KIND_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="button file">
                   <Icon name="plus" />
-                  Añadir imagen
+                  {appointmentId ? 'Añadir foto' : 'Añadir imagen'}
                   <input type="file" accept={ACCEPT} disabled={uploading} onChange={pick} />
                 </label>
               </div>

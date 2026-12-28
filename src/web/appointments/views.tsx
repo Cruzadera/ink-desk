@@ -31,12 +31,17 @@ interface RecordProps {
   phone?: string
   /** The notes of the tattoo. */
   notes?: string
-  /** The final design and the references. */
+  /** Offers the status changes of the session. */
+  onStatus?: (status: AppointmentStatus) => void
+  busy?: boolean
+  /** The session notes and photos, then the final design and the references. */
   children?: ReactNode
 }
 
-export function AppointmentRecord({ appointment, phone, notes, children }: RecordProps) {
+export function AppointmentRecord(props: RecordProps) {
+  const { appointment, phone, notes, onStatus, busy, children } = props
   const whatsapp = phone ? whatsappUrl(phone) : null
+  const open = appointment.status === 'pending' || appointment.status === 'confirmed'
   return (
     <>
       <section className="card">
@@ -65,6 +70,20 @@ export function AppointmentRecord({ appointment, phone, notes, children }: Recor
           </div>
         </dl>
         <div className="actions">
+          {onStatus && open && (
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => onStatus('completed')}
+            >
+              Marcar como realizada
+            </button>
+          )}
+          <Link to={`/appointments/${appointment.id}/edit`} className="button">
+            <Icon name="edit" />
+            Editar
+          </Link>
           <Link to={`/projects/${appointment.projectId}`} className="button">
             Ver tatuaje
           </Link>
@@ -74,11 +93,26 @@ export function AppointmentRecord({ appointment, phone, notes, children }: Recor
               WhatsApp
             </a>
           )}
+          {onStatus && open && (
+            <details className="menu">
+              <summary className="button" aria-label="Más acciones">
+                <Icon name="more" />
+              </summary>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => onStatus('cancelled')}
+              >
+                Cancelar cita
+              </button>
+            </details>
+          )}
         </div>
       </section>
       {notes && (
         <section className="card">
-          <h2>Notas</h2>
+          <h2>Notas del tatuaje</h2>
           <p className="notes">{notes}</p>
         </section>
       )}
@@ -118,6 +152,45 @@ export function SameStartWarning({ matches, busy, onConfirm }: WarningProps) {
       <button type="button" className="button" disabled={busy} onClick={onConfirm}>
         Guardar igualmente
       </button>
+    </section>
+  )
+}
+
+/** Every session of a client, as given: newest first. */
+export function AppointmentHistory({ appointments }: { appointments: Appointment[] }) {
+  return (
+    <ul className="rows">
+      {appointments.map((appointment) => (
+        <li key={appointment.id}>
+          <Link to={`/appointments/${appointment.id}`}>
+            <span className="row-text">
+              <strong>{formatStart(appointment.startsAt)}</strong>
+              <span className="muted">{tattooTitle(appointment)}</span>
+              <span className={`status ${appointment.status}`}>
+                {APPOINTMENT_STATUS_LABELS[appointment.status]}
+              </span>
+            </span>
+            {appointment.priceCents !== null && (
+              <span className="count">{formatPrice(appointment.priceCents)}</span>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A change was refused because the appointment is no longer the one it was made from. */
+export function ChangedElsewhere({ appointment }: { appointment: Appointment }) {
+  return (
+    <section role="alert">
+      <h2>Esta cita ha cambiado en otro dispositivo</h2>
+      <p>
+        Tus cambios no se han guardado. Ahora está así: {formatStart(appointment.startsAt)} ·{' '}
+        {formatPrice(appointment.priceCents)} · {APPOINTMENT_STATUS_LABELS[appointment.status]}.
+      </p>
+      {appointment.notes && <p className="notes">Notas guardadas: {appointment.notes}</p>}
+      <p>Revísalo y vuelve a guardar si aún quieres cambiarlo.</p>
     </section>
   )
 }
