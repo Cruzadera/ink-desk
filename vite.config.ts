@@ -13,7 +13,10 @@ export default defineConfig({
       includeAssets: ['logo.png'],
       // App shell only: API responses are never cached and writes stay online (DT10).
       // Sign-in (/api/login) and sign-out (/cdn-cgi/) must reach the network, not the cached shell.
-      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
+        navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//],
+      },
       manifest: {
         name: 'InkDesk',
         short_name: 'InkDesk',

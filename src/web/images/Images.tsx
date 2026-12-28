@@ -66,10 +66,10 @@ export function Images() {
   const uploading = upload.kind === 'uploading'
 
   return (
-    <section aria-labelledby="images-title">
+    <section className="card" aria-labelledby="images-title">
       <h2 id="images-title">Imágenes</h2>
-      <label>
-        Tipo{' '}
+      <label className="field">
+        Tipo
         <select value={kind} onChange={(event) => setKind(event.target.value as ImageKind)}>
           {Object.entries(KIND_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
@@ -78,7 +78,7 @@ export function Images() {
           ))}
         </select>
       </label>
-      <label>
+      <label className="field">
         Añadir imagen (máximo 20 MB)
         <input type="file" accept={ACCEPT} disabled={uploading} onChange={pick} />
       </label>

@@ -5,6 +5,7 @@ import { Layout } from './Layout'
 import { usePath } from './router'
 import { matchRoute } from './routes'
 import { Screen } from './screens'
+import { ThemePicker } from './ThemePicker'
 import { useHealth } from './useHealth'
 
 export function App() {
@@ -19,9 +20,17 @@ export function App() {
       {screen === 'settings' ? (
         <>
           <h1>Ajustes</h1>
-          <HealthStatus state={health} />
-          {/* Stays once shown: losing the connection must not take the retry away. */}
-          {wasReady && <Images />}
+          <div className="settings">
+            <section className="card">
+              <ThemePicker />
+            </section>
+            <section className="card" aria-labelledby="connection-title">
+              <h2 id="connection-title">Conexión</h2>
+              <HealthStatus state={health} />
+            </section>
+            {/* Stays once shown: losing the connection must not take the retry away. */}
+            {wasReady && <Images />}
+          </div>
         </>
       ) : (
         <>
