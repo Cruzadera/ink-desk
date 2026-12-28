@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { formatPrice, formatStart, parsePrice, toStartsAt } from './appointments'
+
+describe('start time', () => {
+  it('stores Madrid local time as UTC, in winter and in summer', () => {
+    expect(toStartsAt('2027-01-04', '17:00')).toBe('2027-01-04T16:00:00.000Z')
+    expect(toStartsAt('2027-07-05', '17:00')).toBe('2027-07-05T15:00:00.000Z')
+  })
+
+  it('rejects a time skipped by the spring change and takes the first repeated autumn one', () => {
+    expect(toStartsAt('2027-03-28', '02:30')).toBeNull()
+    expect(toStartsAt('2027-10-31', '02:30')).toBe('2027-10-31T00:30:00.000Z')
+  })
+
+  it.each([
+    ['2027-02-30', '10:00'],
+    ['2027-13-01', '10:00'],
+    ['2027-01-04', '24:00'],
+    ['2027-01-04', '10:60'],
+    ['4/1/2027', '10:00'],
+    ['', ''],
+  ])('rejects %s %s', (date, time) => {
+    expect(toStartsAt(date, time)).toBeNull()
+  })
+
+  it('shows the stored time in Madrid', () => {
+    expect(formatStart('2027-01-04T16:00:00.000Z')).toBe('lunes, 4 de enero de 2027, 17:00')
+  })
+})
+
+describe('price', () => {
+  it('reads euros as cents, and nothing as no price', () => {
+    expect(parsePrice(' ')).toBeNull()
+    expect(parsePrice('120')).toBe(12000)
+    expect(parsePrice('80,5')).toBe(8050)
+    expect(parsePrice('19.99 €')).toBe(1999)
+    expect(parsePrice('0')).toBe(0)
+  })
+
+  it.each(['-5', '1,234', 'gratis', '1.200,50', '99999999'])('rejects %s', (typed) => {
+    expect(parsePrice(typed)).toBeUndefined()
+  })
+
+  it('shows the saved price unchanged', () => {
+    expect(formatPrice(12000)).toBe('120 €')
+    expect(formatPrice(8050)).toBe('80,50 €')
+    expect(formatPrice(null)).toBe('Sin precio')
+  })
+})
