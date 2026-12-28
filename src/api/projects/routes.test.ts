@@ -25,7 +25,13 @@ describe('tattoo projects', () => {
   beforeAll(async () => {
     platform = await getPlatformProxy<ApiEnv>({ persist: false })
     env = { ...platform.env, APP_ENV: 'local' }
-    for (const name of ['0001_images', '0002_clients', '0003_projects']) {
+    for (const name of [
+      '0001_images',
+      '0002_clients',
+      '0003_projects',
+      '0004_appointments',
+      '0005_sessions',
+    ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
         if (statement.trim()) await env.DB.prepare(statement).run()

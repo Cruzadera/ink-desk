@@ -28,12 +28,13 @@ interface ImageRow {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function parseNewImage(body: unknown): NewImage | null {
-  const { id, kind, format, sizes, projectId } = (body ?? {}) as Partial<NewImage>
+  const { id, kind, format, sizes, projectId, appointmentId } = (body ?? {}) as Partial<NewImage>
   if (projectId !== undefined && typeof projectId !== 'string') return null
+  if (appointmentId !== undefined && typeof appointmentId !== 'string') return null
   if (typeof id !== 'string' || !UUID.test(id)) return null
   if (!IMAGE_KINDS.includes(kind!) || !IMAGE_FORMATS.includes(format!)) return null
   if (!VARIANTS.every((v) => Number.isInteger(sizes?.[v]) && sizes![v] > 0)) return null
-  return { id, kind: kind!, format: format!, sizes: sizes as Sizes, projectId }
+  return { id, kind: kind!, format: format!, sizes: sizes as Sizes, projectId, appointmentId }
 }
 
 const sameImage = (row: ImageRow, image: NewImage) =>
@@ -52,6 +53,21 @@ async function linkImage(env: ApiEnv, imageId: string, projectId: string) {
     .bind(imageId)
     .first<{ project_id: string }>()
   return link?.project_id === projectId
+}
+
+/** False when the photo already belongs to another session. */
+async function linkPhoto(env: ApiEnv, imageId: string, appointmentId: string) {
+  await env.DB.prepare(
+    'INSERT INTO appointment_images (image_id, appointment_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+  )
+    .bind(imageId, appointmentId)
+    .run()
+  const link = await env.DB.prepare(
+    'SELECT appointment_id FROM appointment_images WHERE image_id = ?',
+  )
+    .bind(imageId)
+    .first<{ appointment_id: string }>()
+  return link?.appointment_id === appointmentId
 }
 
 export const images = new Hono<{ Bindings: ApiEnv }>()
@@ -73,12 +89,22 @@ images.post('/', async (c) => {
     return c.json({ error: 'file_too_large' }, 413)
   }
 
-  const { projectId } = image
+  const { projectId, appointmentId } = image
   if (projectId !== undefined) {
     const project = await c.env.DB.prepare('SELECT id FROM projects WHERE id = ?')
       .bind(projectId)
       .first()
     if (!project) return c.json({ error: 'not_found' }, 404)
+  }
+
+  // A photo belongs to a session of the tattoo it is uploaded to.
+  if (appointmentId !== undefined) {
+    const session = await c.env.DB.prepare(
+      'SELECT id FROM appointments WHERE id = ? AND project_id = ?',
+    )
+      .bind(appointmentId, projectId ?? null)
+      .first()
+    if (!session) return c.json({ error: 'not_found' }, 404)
   }
 
   const bytes = VARIANTS.reduce((total, v) => total + image.sizes[v], 0)
@@ -110,6 +136,9 @@ images.post('/', async (c) => {
   }
   // Repeated too, so a retry completes an attempt that stopped before linking.
   if (projectId !== undefined && !(await linkImage(c.env, image.id, projectId))) {
+    return c.json({ error: 'conflict' }, 409)
+  }
+  if (appointmentId !== undefined && !(await linkPhoto(c.env, image.id, appointmentId))) {
     return c.json({ error: 'conflict' }, 409)
   }
   return c.json({ id: image.id }, created ? 201 : 200)

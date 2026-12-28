@@ -20,7 +20,13 @@ describe('appointments', () => {
   beforeAll(async () => {
     platform = await getPlatformProxy<ApiEnv>({ persist: false })
     env = { ...platform.env, APP_ENV: 'local' }
-    for (const name of ['0001_images', '0002_clients', '0003_projects', '0004_appointments']) {
+    for (const name of [
+      '0001_images',
+      '0002_clients',
+      '0003_projects',
+      '0004_appointments',
+      '0005_sessions',
+    ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
         if (statement.trim()) await env.DB.prepare(statement).run()
@@ -29,7 +35,14 @@ describe('appointments', () => {
   }, 30_000)
 
   beforeEach(async () => {
-    for (const table of ['appointments', 'projects', 'clients']) {
+    for (const table of [
+      'appointment_images',
+      'project_images',
+      'images',
+      'appointments',
+      'projects',
+      'clients',
+    ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run()
     }
     await env.DB.prepare(
@@ -70,6 +83,8 @@ describe('appointments', () => {
       startsAt: '2027-01-04T16:00:00.000Z',
       priceCents: null,
       status: 'pending',
+      notes: '',
+      version: 1,
     })
     const read = await app.request(`http://localhost/api/appointments/${saved.id}`, {}, env)
     expect(await read.json()).toEqual(saved)
@@ -204,5 +219,212 @@ describe('appointments', () => {
     'from=2027-01-05&to=2027-01-04',
   ])('rejects the range "%s"', async (query) => {
     expect((await list(query)).status).toBe(400)
+  })
+
+  const put = (id: string, body: unknown, type = 'application/json') =>
+    app.request(
+      `http://localhost/api/appointments/${id}`,
+      { method: 'PUT', headers: { 'Content-Type': type }, body: JSON.stringify(body) },
+      env,
+    )
+
+  const stored = async (id: string) =>
+    (await (
+      await app.request(`http://localhost/api/appointments/${id}`, {}, env)
+    ).json()) as Appointment
+
+  const booked = async (extra: object = {}) =>
+    (await (await post({ ...booking(), ...extra })).json()) as Appointment
+
+  const change = (saved: Appointment, extra: object = {}) => ({
+    version: saved.version,
+    date: '2027-01-04',
+    time: '17:00',
+    priceCents: saved.priceCents,
+    status: saved.status,
+    notes: saved.notes,
+    ...extra,
+  })
+
+  it('reschedules a session and changes its price', async () => {
+    const saved = await booked()
+
+    const response = await put(
+      saved.id,
+      change(saved, { date: '2027-02-01', time: '10:30', priceCents: 9000 }),
+    )
+
+    expect(response.status).toBe(200)
+    const after = { startsAt: '2027-02-01T09:30:00.000Z', priceCents: 9000, version: 2 }
+    expect(await response.json()).toMatchObject(after)
+    expect(await stored(saved.id)).toMatchObject(after)
+    expect(await count('appointments')).toBe(1)
+  })
+
+  it('warns before rescheduling onto the start of another active session', async () => {
+    const other = await booked({ date: '2027-02-01' })
+    const saved = await booked()
+    const moved = change(saved, { date: '2027-02-01' })
+
+    const warned = await put(saved.id, moved)
+
+    expect(warned.status).toBe(409)
+    expect(await warned.json()).toMatchObject({ error: 'same_start', matches: [{ id: other.id }] })
+    expect(await stored(saved.id)).toEqual(saved)
+    expect((await put(saved.id, { ...moved, allowSameStart: true })).status).toBe(200)
+  })
+
+  it('does not warn about its own start, nor when only notes change', async () => {
+    const saved = await booked()
+    await booked({ allowSameStart: true })
+
+    const response = await put(saved.id, change(saved, { notes: '  Second pass  ' }))
+
+    expect(response.status).toBe(200)
+    expect(await stored(saved.id)).toMatchObject({ notes: 'Second pass', version: 2 })
+  })
+
+  it('cancels without losing anything, and warns when recovering onto a taken start', async () => {
+    const saved = await booked({ priceCents: 8000 })
+    await put(saved.id, change(saved, { notes: 'Deposit paid' }))
+    const noted = await stored(saved.id)
+
+    await put(saved.id, change(noted, { status: 'cancelled' }))
+
+    const cancelled = await stored(saved.id)
+    expect(cancelled).toEqual({ ...noted, status: 'cancelled', version: 3 })
+    await booked()
+    const recovered = await put(saved.id, change(cancelled, { status: 'confirmed' }))
+    expect(await recovered.json()).toMatchObject({ error: 'same_start' })
+  })
+
+  it('does not overwrite a change made from another device', async () => {
+    const saved = await booked()
+    await put(saved.id, change(saved, { notes: 'From the iPad' }))
+
+    const late = await put(saved.id, change(saved, { notes: 'From the iPhone' }))
+
+    expect(late.status).toBe(409)
+    expect(await late.json()).toMatchObject({
+      error: 'changed',
+      appointment: { notes: 'From the iPad', version: 2 },
+    })
+    expect(await stored(saved.id)).toMatchObject({ notes: 'From the iPad', version: 2 })
+  })
+
+  it('lets only one of two changes sent at once be saved', async () => {
+    const saved = await booked()
+
+    const responses = await Promise.all(
+      ['a', 'b'].map((notes) => put(saved.id, change(saved, { notes }))),
+    )
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409])
+    expect((await stored(saved.id)).version).toBe(2)
+  })
+
+  it('answers a resent change with what it saved', async () => {
+    const saved = await booked()
+    const request = change(saved, { status: 'completed' })
+    await put(saved.id, request)
+
+    const again = await put(saved.id, request)
+
+    expect(again.status).toBe(200)
+    expect(await again.json()).toMatchObject({ status: 'completed', version: 2 })
+  })
+
+  it('refuses an invalid change and leaves the session as it was', async () => {
+    const saved = await booked()
+
+    for (const extra of [
+      { version: undefined },
+      { time: '25:00' },
+      { priceCents: -1 },
+      { status: 'lost' },
+      { notes: 3 },
+    ]) {
+      expect((await put(saved.id, change(saved, extra))).status).toBe(400)
+    }
+    expect((await put(saved.id, change(saved), 'text/plain')).status).toBe(415)
+    expect((await put(crypto.randomUUID(), change(saved))).status).toBe(404)
+    expect(await stored(saved.id)).toEqual(saved)
+  })
+
+  it('lists the history of a client, newest first, cancelled ones too', async () => {
+    const first = await booked({ date: '2026-11-02', status: 'cancelled' })
+    const second = await booked({ clientId: undefined, projectId: first.projectId })
+    await env.DB.prepare(
+      "INSERT INTO clients (id, name, phone, created_at) VALUES ('client-2', 'Eva', '+34600000000', '')",
+    ).run()
+    await booked({ clientId: 'client-2', date: '2027-03-01' })
+
+    const response = await app.request(
+      'http://localhost/api/appointments?clientId=client-1',
+      {},
+      env,
+    )
+
+    const history = (await response.json()) as Appointment[]
+    expect(history.map(({ id }) => id)).toEqual([second.id, first.id])
+  })
+
+  const addPhoto = (id: string, projectId?: string, appointmentId?: string) =>
+    app.request(
+      'http://localhost/api/images',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          kind: 'reference',
+          format: 'image/jpeg',
+          sizes: { original: 64, view: 32, thumbnail: 16 },
+          projectId,
+          appointmentId,
+        }),
+      },
+      env,
+    )
+
+  it('links a progress photo to one session of its tattoo', async () => {
+    const saved = await booked()
+    const next = await booked({
+      clientId: undefined,
+      projectId: saved.projectId,
+      date: '2027-02-01',
+    })
+    const photo = crypto.randomUUID()
+
+    expect((await addPhoto(photo, saved.projectId, saved.id)).status).toBe(201)
+    expect((await addPhoto(photo, saved.projectId, saved.id)).status).toBe(200)
+    expect((await addPhoto(photo, saved.projectId, next.id)).status).toBe(409)
+    await env.DB.prepare("UPDATE images SET status = 'ready'").run()
+
+    const images = await app.request(
+      `http://localhost/api/projects/${saved.projectId}/images`,
+      {},
+      env,
+    )
+    expect(await images.json()).toMatchObject([{ id: photo, appointmentId: saved.id }])
+  })
+
+  it('refuses a photo for a session of another tattoo', async () => {
+    const saved = await booked()
+
+    for (const projectId of ['project-1', undefined]) {
+      expect((await addPhoto(crypto.randomUUID(), projectId, saved.id)).status).toBe(404)
+    }
+    const images = await env.DB.prepare('SELECT COUNT(*) AS total FROM images').first()
+    expect(images).toEqual({ total: 0 })
+  })
+
+  it('does not warn when cancelling or confirming in place', async () => {
+    const first = await booked()
+    const second = await booked({ date: '2027-02-01' })
+
+    const cancelled = change(second, { status: 'cancelled' })
+    expect((await put(second.id, cancelled)).status).toBe(200)
+    expect((await put(first.id, change(first, { status: 'confirmed' }))).status).toBe(200)
   })
 })

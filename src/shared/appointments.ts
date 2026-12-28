@@ -13,6 +13,10 @@ export interface Appointment {
   /** In euro cents, informative only; null when not agreed yet. */
   priceCents: number | null
   status: AppointmentStatus
+  /** Notes of this session alone. */
+  notes: string
+  /** Grows with every change: an edit says which one it was made from. */
+  version: number
   /** The image that identifies the tattoo, if it has one. */
   coverImageId: string | null
 }
