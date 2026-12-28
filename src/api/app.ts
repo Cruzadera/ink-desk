@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { Health } from '../shared/health'
 import { requireAllowedAccount, type ApiEnv } from './access'
+import { clients } from './clients/routes'
 import { images } from './images/routes'
 
 export type { ApiEnv } from './access'
@@ -15,6 +16,7 @@ app.get('/health', (c) => c.json<Health>({ status: 'ok', environment: c.env.APP_
 // Opening this URL makes Access ask for a sign-in; it then returns here.
 app.get('/login', (c) => c.redirect('/'))
 
+app.route('/clients', clients)
 app.route('/images', images)
 
 // R2 or D1 failed: the device can retry.

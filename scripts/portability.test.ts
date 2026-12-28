@@ -62,9 +62,9 @@ const statements = (sql: string) =>
 
 async function seed(target: Environment) {
   await withApp(target, async (env, api) => {
-    // Fictitious related tables, standing in for the entities that arrive later.
+    // A fictitious related table stands in for the entities that arrive later.
     const sql = `${await readFile('migrations/0001_images.sql', 'utf8')}
-      CREATE TABLE clients (id TEXT PRIMARY KEY, note TEXT);
+      ${await readFile('migrations/0002_clients.sql', 'utf8')}
       CREATE TABLE client_images (client_id TEXT NOT NULL REFERENCES clients(id),
         image_id TEXT NOT NULL REFERENCES images(id));`
     for (const statement of statements(sql)) await env.DB.prepare(statement).run()
@@ -88,8 +88,8 @@ async function seed(target: Environment) {
     // An abandoned upload: only one of its files arrived.
     await api(`/${PENDING}/view`, { method: 'PUT', body: files.view })
 
-    await env.DB.prepare('INSERT INTO clients VALUES (?, ?)')
-      .bind('client-1', "It's fictitious;\nsecond line")
+    await env.DB.prepare('INSERT INTO clients VALUES (?, ?, ?, ?, ?, ?)')
+      .bind('client-1', 'Lucía', '+34600112233', "It's fictitious;\nsecond line", 1, '2026-12-28')
       .run()
     await env.DB.prepare('INSERT INTO client_images VALUES (?, ?)').bind('client-1', READY).run()
   })
@@ -161,7 +161,7 @@ describe('export', () => {
 
     const row = database
       .prepare(
-        `SELECT c.note, i.id FROM clients c JOIN client_images ci ON ci.client_id = c.id
+        `SELECT c.notes AS note, i.id FROM clients c JOIN client_images ci ON ci.client_id = c.id
          JOIN images i ON i.id = ci.image_id`,
       )
       .get()
