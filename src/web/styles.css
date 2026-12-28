@@ -1,7 +1,12 @@
 :root {
-  color-scheme: dark;
-  background: #141216;
-  color: #f4f0ea;
+  /* Taken from the studio logo. Gold fails contrast as text on white: use it behind or on black. */
+  --black: #0b0b09;
+  --gold: #eac012;
+  --white: #ffffff;
+  color-scheme: light;
+  background: var(--white);
+  color: var(--black);
+  accent-color: var(--gold);
   font-family: system-ui, sans-serif;
 }
 
@@ -10,7 +15,7 @@ body {
 }
 
 a {
-  color: #c9b6ff;
+  color: var(--black);
 }
 
 main {
@@ -27,7 +32,7 @@ nav {
   inset: auto 0 0;
   z-index: 1;
   display: flex;
-  background: #1d1a21;
+  background: var(--black);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
@@ -38,14 +43,15 @@ nav a {
   justify-content: center;
   min-height: 3.25rem;
   font-size: 0.875rem;
+  color: var(--white);
   text-align: center;
   text-decoration: none;
 }
 
 nav a[aria-current] {
   font-weight: 700;
-  color: #f4f0ea;
-  background: #2b2632;
+  color: var(--black);
+  background: var(--gold);
 }
 
 /* Side rail on an iPad and on a phone held sideways, where height is short. */
@@ -95,19 +101,26 @@ nav a[aria-current] {
 .button {
   justify-content: center;
   padding: 0 1rem;
-  border: 1px solid #c9b6ff;
+  border: 2px solid var(--black);
   border-radius: 0.75rem;
   text-decoration: none;
 }
 
 .button.primary {
-  background: #c9b6ff;
-  color: #141216;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--black);
   font-weight: 600;
 }
 
+.logo {
+  display: block;
+  width: min(16rem, 70%, 34dvh);
+  margin: 0 auto;
+}
+
 .muted {
-  color: #b5afb9;
+  color: #55524a;
 }
 
 label {
@@ -144,7 +157,7 @@ button {
 }
 
 dialog {
-  background: #141216;
+  background: var(--white);
   color: inherit;
   text-align: center;
 }

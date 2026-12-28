@@ -10,6 +10,7 @@ export default defineConfig({
     VitePWA({
       // Access protects the whole host, so the manifest request must carry its cookie.
       useCredentials: true,
+      includeAssets: ['logo.png'],
       // App shell only: API responses are never cached and writes stay online (DT10).
       // Sign-in (/api/login) and sign-out (/cdn-cgi/) must reach the network, not the cached shell.
       workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//] },
@@ -18,8 +19,8 @@ export default defineConfig({
         short_name: 'InkDesk',
         lang: 'es',
         display: 'standalone',
-        theme_color: '#141216',
-        background_color: '#141216',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

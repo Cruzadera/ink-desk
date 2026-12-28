@@ -32,3 +32,7 @@ describe('validation scenarios', () => {
     path.slice(1).forEach((next, index) => expect(links(path[index]!)).toContain(next))
   })
 })
+
+it('shows the studio logo on the main screen', () => {
+  expect(renderToStaticMarkup(<Screen name="agenda" />)).toContain('alt="Leptattoo Studio"')
+})

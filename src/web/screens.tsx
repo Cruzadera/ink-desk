@@ -6,13 +6,15 @@ interface PlaceholderProps {
   title: string
   /** Where "back" goes when there is no previous screen. */
   parent?: string
+  logo?: boolean
   children?: ReactNode
 }
 
-function Placeholder({ title, parent, children }: PlaceholderProps) {
+function Placeholder({ title, parent, logo, children }: PlaceholderProps) {
   return (
     <>
       {parent && <BackLink fallback={parent} />}
+      {logo && <img className="logo" src="/logo.png" alt="Leptattoo Studio" />}
       <h1>{title}</h1>
       <p className="muted">Pantalla en preparación.</p>
       <div className="actions">{children}</div>
@@ -31,7 +33,7 @@ export function Screen({ name }: { name: Exclude<ScreenName, 'settings'> }) {
   switch (name) {
     case 'agenda':
       return (
-        <Placeholder title="Agenda">
+        <Placeholder title="Agenda" logo>
           {action('/appointments/example', 'Cita de ejemplo')}
           {action('/clients', 'Buscar cliente')}
           {action('/appointments/new', '+ Nueva cita', true)}
