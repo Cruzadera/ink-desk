@@ -1,7 +1,14 @@
 import { Hono } from 'hono'
-import { matchesClient, normalizePhone, type Client, type ClientData } from '../../shared/clients'
+import {
+  matchesClient,
+  normalizePhone,
+  type Client,
+  type ClientData,
+  type ListedClient,
+} from '../../shared/clients'
 import type { ApiEnv } from '../access'
 import { isJson, readJson } from '../json'
+import { COVER_IMAGE } from '../projects/covers'
 
 interface ClientRow extends ClientData {
   id: string
@@ -22,6 +29,18 @@ async function allClients(env: ApiEnv) {
   const { results } = await env.DB.prepare(`SELECT ${COLUMNS} FROM clients`).all<ClientRow>()
   const byName = new Intl.Collator('es')
   return results.map(toClient).sort((a, b) => byName.compare(a.name, b.name))
+}
+
+async function withTattoos(env: ApiEnv, list: Client[]): Promise<ListedClient[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT client_id AS clientId, ${COVER_IMAGE} AS coverImageId FROM projects
+     ORDER BY created_at DESC, id`,
+  ).all<{ clientId: string; coverImageId: string | null }>()
+  return list.map((client) => {
+    const own = results.filter((project) => project.clientId === client.id)
+    const coverImageId = own.find((project) => project.coverImageId)?.coverImageId ?? null
+    return { ...client, projectCount: own.length, coverImageId }
+  })
 }
 
 async function findClient(env: ApiEnv, id: string) {
@@ -52,7 +71,8 @@ export const clients = new Hono<{ Bindings: ApiEnv }>()
 clients.get('/', async (c) => {
   const query = c.req.query('q')?.trim() ?? ''
   const all = await allClients(c.env)
-  return c.json(all.filter((client) => !client.archived && matchesClient(client, query)))
+  const found = all.filter((client) => !client.archived && matchesClient(client, query))
+  return c.json(await withTattoos(c.env, found))
 })
 
 clients.get('/:id', async (c) => {

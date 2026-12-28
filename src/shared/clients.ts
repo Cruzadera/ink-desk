@@ -10,6 +10,12 @@ export interface Client extends ClientData {
   archived: boolean
 }
 
+/** A client as listed: how many tattoos, and the image of the newest one that has any. */
+export interface ListedClient extends Client {
+  projectCount: number
+  coverImageId: string | null
+}
+
 const SPANISH = /^[6-9]\d{8}$/
 const INTERNATIONAL = /^\+[1-9]\d{7,14}$/
 

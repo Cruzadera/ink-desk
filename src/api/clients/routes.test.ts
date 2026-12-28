@@ -15,8 +15,13 @@ describe('clients', () => {
   beforeAll(async () => {
     platform = await getPlatformProxy<ApiEnv>({ persist: false })
     env = { ...platform.env, APP_ENV: 'local' }
-    const sql = await readFile('migrations/0002_clients.sql', 'utf8')
-    await env.DB.prepare(sql.replace(/^--.*$/gm, '')).run()
+    // The client list also reads their tattoos and images.
+    for (const name of ['0001_images', '0002_clients', '0003_projects']) {
+      const sql = await readFile(`migrations/${name}.sql`, 'utf8')
+      for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
+        if (statement.trim()) await env.DB.prepare(statement).run()
+      }
+    }
   }, 30_000)
 
   beforeEach(async () => {

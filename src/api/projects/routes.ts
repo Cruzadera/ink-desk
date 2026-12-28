@@ -3,11 +3,13 @@ import {
   PROJECT_STATUSES,
   PROJECT_TEXTS,
   type Project,
+  type ListedProject,
   type ProjectData,
 } from '../../shared/projects'
 import type { ApiEnv } from '../access'
 import { listImages } from '../images/list'
 import { isJson, readJson } from '../json'
+import { COVER_IMAGE } from './covers'
 
 const COLUMNS = `id, client_id AS clientId, description, body_area AS bodyArea, size, style, notes,
   status, final_image_id AS finalImageId`
@@ -30,10 +32,11 @@ export const projects = new Hono<{ Bindings: ApiEnv }>()
 
 projects.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COLUMNS} FROM projects WHERE client_id = ? ORDER BY created_at DESC, id`,
+    `SELECT ${COLUMNS}, ${COVER_IMAGE} AS coverImageId FROM projects
+     WHERE client_id = ? ORDER BY created_at DESC, id`,
   )
     .bind(c.req.query('clientId') ?? '')
-    .all<Project>()
+    .all<ListedProject>()
   return c.json(results)
 })
 

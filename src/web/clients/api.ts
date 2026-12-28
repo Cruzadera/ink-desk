@@ -1,4 +1,4 @@
-import type { Client, ClientData } from '../../shared/clients'
+import type { Client, ClientData, ListedClient } from '../../shared/clients'
 import { failure, load, request, type Failure } from '../api'
 
 export type { Failure, Loaded } from '../api'
@@ -7,7 +7,7 @@ export type SaveResult =
   { kind: 'saved'; client: Client } | { kind: 'duplicate'; matches: Client[] } | { kind: Failure }
 
 export const searchClients = (query: string, signal?: AbortSignal) =>
-  load<Client[]>(`/clients?q=${encodeURIComponent(query)}`, signal)
+  load<ListedClient[]>(`/clients?q=${encodeURIComponent(query)}`, signal)
 
 export const getClient = (id: string, signal?: AbortSignal) =>
   load<Client>(`/clients/${encodeURIComponent(id)}`, signal)
