@@ -12,6 +12,7 @@ import {
   type StoredImage,
 } from '../../shared/images'
 import type { ApiEnv } from '../access'
+import { listImages } from './list'
 
 interface ImageRow {
   id: string
@@ -27,11 +28,12 @@ interface ImageRow {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function parseNewImage(body: unknown): NewImage | null {
-  const { id, kind, format, sizes } = (body ?? {}) as Partial<NewImage>
+  const { id, kind, format, sizes, projectId } = (body ?? {}) as Partial<NewImage>
+  if (projectId !== undefined && typeof projectId !== 'string') return null
   if (typeof id !== 'string' || !UUID.test(id)) return null
   if (!IMAGE_KINDS.includes(kind!) || !IMAGE_FORMATS.includes(format!)) return null
   if (!VARIANTS.every((v) => Number.isInteger(sizes?.[v]) && sizes![v] > 0)) return null
-  return { id, kind: kind!, format: format!, sizes: sizes as Sizes }
+  return { id, kind: kind!, format: format!, sizes: sizes as Sizes, projectId }
 }
 
 const sameImage = (row: ImageRow, image: NewImage) =>
@@ -39,24 +41,25 @@ const sameImage = (row: ImageRow, image: NewImage) =>
   row.format === image.format &&
   VARIANTS.every((v) => row[`${v}_bytes`] === image.sizes[v])
 
+/** False when the image already belongs to another project. */
+async function linkImage(env: ApiEnv, imageId: string, projectId: string) {
+  await env.DB.prepare(
+    'INSERT INTO project_images (image_id, project_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+  )
+    .bind(imageId, projectId)
+    .run()
+  const link = await env.DB.prepare('SELECT project_id FROM project_images WHERE image_id = ?')
+    .bind(imageId)
+    .first<{ project_id: string }>()
+  return link?.project_id === projectId
+}
+
 export const images = new Hono<{ Bindings: ApiEnv }>()
 
 const findImage = (env: ApiEnv, id: string) =>
   env.DB.prepare('SELECT * FROM images WHERE id = ?').bind(id).first<ImageRow>()
 
-images.get('/', async (c) => {
-  const { results } = await c.env.DB.prepare(
-    "SELECT * FROM images WHERE status = 'ready' ORDER BY created_at DESC, id",
-  ).all<ImageRow>()
-  return c.json<StoredImage[]>(
-    results.map((row) => ({
-      id: row.id,
-      kind: row.kind,
-      format: row.format,
-      createdAt: row.created_at,
-    })),
-  )
-})
+images.get('/', async (c) => c.json<StoredImage[]>(await listImages(c.env)))
 
 // Step 1: reserve the image and its space. Repeating it for the same image is safe.
 images.post('/', async (c) => {
@@ -68,6 +71,14 @@ images.post('/', async (c) => {
   if (!image) return c.json({ error: 'invalid_request' }, 400)
   if (VARIANTS.some((v) => image.sizes[v] > MAX_BYTES[v])) {
     return c.json({ error: 'file_too_large' }, 413)
+  }
+
+  const { projectId } = image
+  if (projectId !== undefined) {
+    const project = await c.env.DB.prepare('SELECT id FROM projects WHERE id = ?')
+      .bind(projectId)
+      .first()
+    if (!project) return c.json({ error: 'not_found' }, 404)
   }
 
   const bytes = VARIANTS.reduce((total, v) => total + image.sizes[v], 0)
@@ -91,12 +102,17 @@ images.post('/', async (c) => {
       MAX_TOTAL_BYTES,
     )
     .run()
-  if (meta.changes > 0) return c.json({ id: image.id }, 201)
-
-  const existing = await findImage(c.env, image.id)
-  if (!existing) return c.json({ error: 'quota_exceeded' }, 507)
-  if (!sameImage(existing, image)) return c.json({ error: 'conflict' }, 409)
-  return c.json({ id: image.id }, 200)
+  const created = meta.changes > 0
+  if (!created) {
+    const existing = await findImage(c.env, image.id)
+    if (!existing) return c.json({ error: 'quota_exceeded' }, 507)
+    if (!sameImage(existing, image)) return c.json({ error: 'conflict' }, 409)
+  }
+  // Repeated too, so a retry completes an attempt that stopped before linking.
+  if (projectId !== undefined && !(await linkImage(c.env, image.id, projectId))) {
+    return c.json({ error: 'conflict' }, 409)
+  }
+  return c.json({ id: image.id }, created ? 201 : 200)
 })
 
 // Step 2: one request per file, so the Worker never has to parse a large form.
