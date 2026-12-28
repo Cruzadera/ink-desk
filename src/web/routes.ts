@@ -1,5 +1,6 @@
 const ROUTES = [
   ['/', 'agenda'],
+  ['/days/:date', 'day'],
   ['/appointments/new', 'new-appointment'],
   ['/appointments/:id', 'appointment'],
   ['/clients/:id/appointments/new', 'client-appointment'],

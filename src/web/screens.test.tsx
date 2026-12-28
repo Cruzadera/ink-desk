@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import type { Appointment } from '../shared/appointments'
+import { AgendaView } from './agenda/views'
 import { AppointmentRecord, SameStartWarning } from './appointments/views'
 import { ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
-import { Screen, type PlaceholderName } from './screens'
 
 const client = {
   id: 'example',
@@ -28,11 +29,14 @@ const project = {
 
 // The client screens load their data, so their views are rendered with a fictitious client.
 function view(path: string) {
-  const name = matchRoute(path) as PlaceholderName | 'client-search' | 'client' | 'project'
+  const name = matchRoute(path)
+  if (name === 'agenda') {
+    return <AgendaView date="2027-01-04" today="2027-01-04" appointments={[]} />
+  }
   if (name === 'client-search') return <ClientList clients={[client]} />
   if (name === 'client') return <ClientRecord client={client} onArchive={() => {}} />
   if (name === 'project') return <ProjectRecord project={project} />
-  return <Screen name={name as PlaceholderName} />
+  return null
 }
 
 const links = (path: string) => {
@@ -46,7 +50,7 @@ describe('validation scenarios', () => {
     ['a new client gets an appointment', ['/', '/appointments/new']],
     [
       'a returning client wants another tattoo',
-      ['/', '/clients', '/clients/example', '/clients/example/projects/new'],
+      ['/clients', '/clients/example', '/clients/example/projects/new'],
     ],
     [
       'a client is booked from their record',
@@ -62,7 +66,7 @@ describe('validation scenarios', () => {
 })
 
 it('shows the studio logo on the main screen', () => {
-  expect(renderToStaticMarkup(<Screen name="agenda" />)).toContain('alt="Leptattoo Studio"')
+  expect(renderToStaticMarkup(view('/'))).toContain('alt="Leptattoo Studio"')
 })
 
 it('offers the WhatsApp chat of a client only with a valid phone', () => {
@@ -105,6 +109,7 @@ const appointment = {
   startsAt: '2027-01-04T16:00:00.000Z',
   priceCents: 8050,
   status: 'pending' as const,
+  coverImageId: null,
 }
 
 it('shows a saved appointment with its client, tattoo and price', () => {
@@ -126,4 +131,42 @@ it('warns about who already has that start and lets the artist save anyway', () 
   expect(markup).toContain('role="alert"')
   expect(markup).toContain('Lucía')
   expect(markup).toContain('Guardar igualmente')
+})
+
+const agenda = (appointments: Appointment[], selected?: string) =>
+  renderToStaticMarkup(
+    <AgendaView
+      date="2027-01-04"
+      today="2027-01-04"
+      appointments={appointments}
+      selected={selected}
+    />,
+  )
+
+it('shows the week with the selected day and its appointments by start time', () => {
+  const markup = agenda([appointment], appointment.id)
+
+  expect(markup).toContain('lunes, 4 de enero')
+  expect(markup).toContain('1 cita<')
+  expect(markup).toContain('href="/days/2027-01-10"')
+  expect(markup).toContain('href="/days/2026-12-28"')
+  expect(markup).toContain('href="/days/2027-01-11"')
+  expect(markup).toContain('href="/appointments/appointment-1"')
+  expect(markup).toContain('17:00')
+  expect(markup).toContain('80,50 €')
+})
+
+it('tells a cancelled appointment apart and does not count it', () => {
+  const markup = agenda([{ ...appointment, status: 'cancelled' }])
+
+  expect(markup).toContain('class="cancelled"')
+  expect(markup).toContain('Cancelada')
+  expect(markup).toContain('Sin citas')
+})
+
+it('shows no price on the detail of an appointment without one', () => {
+  const markup = renderToStaticMarkup(
+    <AppointmentRecord appointment={{ ...appointment, priceCents: null }} />,
+  )
+  expect(markup).not.toContain('Precio')
 })

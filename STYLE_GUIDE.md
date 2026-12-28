@@ -27,8 +27,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | `--nav`      | `#0b0b09` | `#1d1d1a` | Navigation bar, with light text    |
 | `--gold`     | `#eac012` | `#eac012` | Primary action and current section |
 
-- Gold marks only the primary action, the current section and the final design.
-  A selected option is marked in ink.
+- Gold marks only the primary action, the current section, the day shown in the agenda and the
+  final design. A selected option is marked in ink.
 - Text on gold is always `--black`. Never use gold as text on a light ground (contrast 1.7:1).
 - Text must pass WCAG AA in both themes.
 
@@ -82,6 +82,9 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 
 - The navigation has Agenda, Clientes and Ajustes.
 - The logo heads the navigation on a tablet and a computer, and the main screen on a phone.
+- The agenda shows a week strip and the appointments of one day. From 46rem wide the open
+  appointment is beside them; on a phone it is its own screen.
+- A cancelled appointment is struck through and named, and is not counted.
 - On a computer the client list and the open client are visible together.
 - On a phone the final design fills the top of the tattoo record, and its primary action stays
   above the bottom bar.

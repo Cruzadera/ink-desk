@@ -1,6 +1,8 @@
 // Containers of the appointment screens: they load, the form and views show.
+import type { Appointment } from '../../shared/appointments'
 import type { Loaded } from '../api'
 import { getClient } from '../clients/api'
+import { Images } from '../images/Images'
 import { getProject } from '../projects/api'
 import { BackLink } from '../router'
 import { useLoaded } from '../useLoaded'
@@ -50,17 +52,29 @@ export function NewAppointment({ clientId, projectId }: { clientId?: string; pro
   )
 }
 
-function Record({ id }: { id: string }) {
+/** An appointment with what is needed to prepare it: the client, the tattoo and its images. */
+export function AppointmentDetail({ id }: { id: string }) {
   const [result] = useLoaded(id, (signal) => getAppointment(id, signal))
   if (result?.kind !== 'loaded') return <Pending result={result} />
-  return <AppointmentRecord appointment={result.value} />
+  return <Session appointment={result.value} />
 }
 
-export function AppointmentPage({ id }: { id: string }) {
+function Session({ appointment }: { appointment: Appointment }) {
+  const { clientId, projectId } = appointment
+  const [project] = useLoaded(projectId, (signal) => getProject(projectId, signal))
+  // Only the WhatsApp chat depends on the client, so the rest works without it.
+  const [client] = useLoaded(clientId, (signal) => getClient(clientId, signal))
   return (
-    <>
-      <BackLink fallback="/" />
-      <Record id={id} />
-    </>
+    <AppointmentRecord
+      appointment={appointment}
+      phone={client?.kind === 'loaded' ? client.value.phone : undefined}
+      notes={project?.kind === 'loaded' ? project.value.notes : undefined}
+    >
+      {project?.kind === 'loaded' ? (
+        <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
+      ) : (
+        <Pending result={project} />
+      )}
+    </AppointmentRecord>
   )
 }

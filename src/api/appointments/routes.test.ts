@@ -63,6 +63,7 @@ describe('appointments', () => {
     expect(saved).toEqual({
       id: expect.any(String),
       projectId: 'project-1',
+      coverImageId: null,
       clientId: 'client-1',
       clientName: 'Lucía',
       projectDescription: 'Golondrina',
@@ -169,5 +170,39 @@ describe('appointments', () => {
 
     expect((await post(booking())).status).toBe(201)
     expect((await post({ ...booking(), time: '18:00' })).status).toBe(201)
+  })
+
+  const list = (query: string) => app.request(`http://localhost/api/appointments?${query}`, {}, env)
+
+  const listed = async (query: string) => (await (await list(query)).json()) as Appointment[]
+
+  it('lists the appointments of those studio days in order, cancelled ones too', async () => {
+    const book = (date: string, time: string, status = 'pending') =>
+      post({ ...booking(), date, time, status })
+    await book('2027-03-29', '00:00')
+    await book('2027-03-28', '23:30')
+    await book('2027-03-28', '00:00', 'cancelled')
+    await book('2027-03-27', '23:30')
+
+    const found = await listed('from=2027-03-28&to=2027-03-28')
+
+    expect(found.map((item) => [item.startsAt, item.status])).toEqual([
+      ['2027-03-27T23:00:00.000Z', 'cancelled'],
+      ['2027-03-28T21:30:00.000Z', 'pending'],
+    ])
+  })
+
+  it('identifies each listed appointment with the image of its tattoo', async () => {
+    await post(booking())
+    expect((await listed('from=2027-01-04&to=2027-01-04'))[0]!.coverImageId).toBeNull()
+  })
+
+  it.each([
+    '',
+    'from=2027-01-04',
+    'from=2027-02-30&to=2027-03-01',
+    'from=2027-01-05&to=2027-01-04',
+  ])('rejects the range "%s"', async (query) => {
+    expect((await list(query)).status).toBe(400)
   })
 })

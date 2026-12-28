@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { formatPrice, formatStart, parsePrice, toStartsAt } from './appointments'
+import {
+  formatPrice,
+  formatStart,
+  parsePrice,
+  toStartsAt,
+  formatTime,
+  isDate,
+  studioDate,
+  weekOf,
+} from './appointments'
 
 describe('start time', () => {
   it('stores Madrid local time as UTC, in winter and in summer', () => {
@@ -45,5 +54,31 @@ describe('price', () => {
     expect(formatPrice(12000)).toBe('120 €')
     expect(formatPrice(8050)).toBe('80,50 €')
     expect(formatPrice(null)).toBe('Sin precio')
+  })
+})
+
+describe('studio calendar', () => {
+  it('places an instant on the day of the studio, not of UTC', () => {
+    expect(studioDate('2027-01-04T23:30:00.000Z')).toBe('2027-01-05')
+  })
+
+  it('shows the start time on both sides of a clock change', () => {
+    expect(formatTime(toStartsAt('2027-03-27', '10:00')!)).toBe('10:00')
+    expect(formatTime(toStartsAt('2027-03-28', '10:00')!)).toBe('10:00')
+    expect(formatTime(toStartsAt('2026-10-25', '10:00')!)).toBe('10:00')
+  })
+
+  it.each([
+    ['2027-03-28', '2027-03-22', '2027-03-28'],
+    ['2026-10-25', '2026-10-19', '2026-10-25'],
+    ['2027-01-01', '2026-12-28', '2027-01-03'],
+  ])('gives the week, Monday first, of %s', (date, monday, sunday) => {
+    const week = weekOf(date)
+    expect(week).toHaveLength(7)
+    expect([week[0], week[6]]).toEqual([monday, sunday])
+  })
+
+  it('tells a date from any other text', () => {
+    expect(['2027-02-28', '2027-02-29', 'mañana'].map(isDate)).toEqual([true, false, false])
   })
 })

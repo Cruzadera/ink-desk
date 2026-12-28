@@ -27,9 +27,11 @@ interface Props {
   projectId?: string
   finalImageId?: string | null
   onFinal?: (imageId: string | null) => void
+  /** Only to look at them, as while preparing a session. */
+  readOnly?: boolean
 }
 
-export function Images({ projectId, finalImageId, onFinal }: Props) {
+export function Images({ projectId, finalImageId, onFinal, readOnly }: Props) {
   const [images, setImages] = useState<StoredImage[]>([])
   const [listFailed, setListFailed] = useState(false)
   const [kind, setKind] = useState<ImageKind>('reference')
@@ -93,62 +95,73 @@ export function Images({ projectId, finalImageId, onFinal }: Props) {
           ) : (
             <p className="empty muted">
               <Icon name="image" />
-              Todavía no hay diseño final. Abre una imagen para marcarla.
+              Todavía no hay diseño final.
+              {!readOnly && ' Abre una imagen para marcarla.'}
             </p>
           )}
         </section>
       )}
-      <section className="card attachments" aria-labelledby="images-title">
-        <h2 id="images-title">{projectId ? 'Referencias y bocetos' : 'Imágenes'}</h2>
-        <div className="upload">
-          <label className="field">
-            Tipo
-            <select value={kind} onChange={(event) => setKind(event.target.value as ImageKind)}>
-              {Object.entries(KIND_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="button file">
-            <Icon name="plus" />
-            Añadir imagen
-            <input type="file" accept={ACCEPT} disabled={uploading} onChange={pick} />
-          </label>
-        </div>
-        <p className="muted hint">Máximo 20 MB.</p>
-        <p role="status">
-          {uploading && 'Subiendo imagen…'}
-          {own && upload.kind === 'done' && 'Imagen guardada'}
-          {own && upload.kind === 'failed' && upload.message}
-        </p>
-        {own && upload.kind === 'failed' && upload.retry && (
-          <button type="button" className="button" onClick={() => void uploadStore.retry()}>
-            Reintentar
-          </button>
-        )}
-        {listFailed && (
-          <p role="alert">
-            No se han podido cargar las imágenes.{' '}
-            <button type="button" className="button" onClick={() => void refresh()}>
-              Volver a cargar
-            </button>
-          </p>
-        )}
-        <ul className="gallery">
-          {listed.map((image) => (
-            <li key={image.id}>
-              <button type="button" onClick={() => setOpen(image)}>
-                <img src={`/api/images/${image.id}/thumbnail`} alt={label(image)} />
+      {/* Only to look at, an empty window would say nothing. */}
+      {(!readOnly || listed.length > 0 || listFailed) && (
+        <section className="card attachments" aria-labelledby="images-title">
+          <h2 id="images-title">{projectId ? 'Referencias y bocetos' : 'Imágenes'}</h2>
+          {!readOnly && (
+            <>
+              <div className="upload">
+                <label className="field">
+                  Tipo
+                  <select
+                    value={kind}
+                    onChange={(event) => setKind(event.target.value as ImageKind)}
+                  >
+                    {Object.entries(KIND_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="button file">
+                  <Icon name="plus" />
+                  Añadir imagen
+                  <input type="file" accept={ACCEPT} disabled={uploading} onChange={pick} />
+                </label>
+              </div>
+              <p className="muted hint">Máximo 20 MB.</p>
+              <p role="status">
+                {uploading && 'Subiendo imagen…'}
+                {own && upload.kind === 'done' && 'Imagen guardada'}
+                {own && upload.kind === 'failed' && upload.message}
+              </p>
+              {own && upload.kind === 'failed' && upload.retry && (
+                <button type="button" className="button" onClick={() => void uploadStore.retry()}>
+                  Reintentar
+                </button>
+              )}
+            </>
+          )}
+          {listFailed && (
+            <p role="alert">
+              No se han podido cargar las imágenes.{' '}
+              <button type="button" className="button" onClick={() => void refresh()}>
+                Volver a cargar
               </button>
-              <span className="muted" aria-hidden="true">
-                {label(image)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </p>
+          )}
+          <ul className="gallery">
+            {listed.map((image) => (
+              <li key={image.id}>
+                <button type="button" onClick={() => setOpen(image)}>
+                  <img src={`/api/images/${image.id}/thumbnail`} alt={label(image)} />
+                </button>
+                <span className="muted" aria-hidden="true">
+                  {label(image)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {open && (
         <dialog ref={viewer} onClose={() => setOpen(null)}>
           <img src={`/api/images/${open.id}/view`} alt={label(open)} />

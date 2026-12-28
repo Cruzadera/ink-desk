@@ -34,15 +34,18 @@ interface LinkProps {
   to: string
   className?: string
   current?: boolean
+  /** The accessible name, when the content does not say enough. */
+  label?: string
   children: ReactNode
 }
 
-export function Link({ to, className, current, children }: LinkProps) {
+export function Link({ to, className, current, label, children }: LinkProps) {
   return (
     <a
       href={to}
       className={className}
       aria-current={current ? 'page' : undefined}
+      aria-label={label}
       onClick={(event) => {
         if (!isPlainClick(event)) return
         event.preventDefault()

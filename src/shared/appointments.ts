@@ -13,6 +13,8 @@ export interface Appointment {
   /** In euro cents, informative only; null when not agreed yet. */
   priceCents: number | null
   status: AppointmentStatus
+  /** The image that identifies the tattoo, if it has one. */
+  coverImageId: string | null
 }
 
 export const MAX_PRICE_CENTS = 99_999_999
@@ -48,6 +50,47 @@ const startFormat = new Intl.DateTimeFormat('es-ES', {
 })
 
 export const formatStart = (startsAt: string) => startFormat.format(new Date(startsAt))
+
+const clock = new Intl.DateTimeFormat('es-ES', {
+  timeZone: STUDIO_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+export const formatTime = (startsAt: string) => clock.format(new Date(startsAt))
+
+/** The studio date (YYYY-MM-DD) of an instant. */
+export const studioDate = (instant: string | Date) =>
+  wallClock.format(new Date(instant)).slice(0, 10)
+
+// Calendar dates have no time zone: they are counted as UTC days, which all last the same.
+const asDate = (date: string) => new Date(`${date}T12:00:00Z`)
+
+export function isDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
+  const date = asDate(text)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
+}
+
+export function addDays(date: string, days: number): string {
+  const moved = asDate(date)
+  moved.setUTCDate(moved.getUTCDate() + days)
+  return moved.toISOString().slice(0, 10)
+}
+
+/** The seven dates of the week of `date`, Monday first. */
+export function weekOf(date: string): string[] {
+  const monday = addDays(date, -((asDate(date).getUTCDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, day) => addDays(monday, day))
+}
+
+const dayPart = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat('es-ES', { ...options, timeZone: 'UTC' })
+  return (date: string) => format.format(asDate(date))
+}
+
+export const formatWeekday = dayPart({ weekday: 'short' })
+export const formatLongDay = dayPart({ weekday: 'long', day: 'numeric', month: 'long' })
 
 /** Cents of a price typed in euros, null when left empty, undefined when it is not a price. */
 export function parsePrice(typed: string): number | null | undefined {

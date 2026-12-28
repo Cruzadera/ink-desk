@@ -19,6 +19,9 @@ export type BookResult =
 export const getAppointment = (id: string, signal?: AbortSignal) =>
   load<Appointment>(`/appointments/${encodeURIComponent(id)}`, signal)
 
+export const listAppointments = (from: string, to: string, signal?: AbortSignal) =>
+  load<Appointment[]>(`/appointments?from=${from}&to=${to}`, signal)
+
 export async function bookAppointment(booking: Booking): Promise<BookResult> {
   try {
     const response = await request('/appointments', 'POST', booking)
