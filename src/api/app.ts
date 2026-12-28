@@ -3,6 +3,7 @@ import type { Health } from '../shared/health'
 import { requireAllowedAccount, type ApiEnv } from './access'
 import { clients } from './clients/routes'
 import { images } from './images/routes'
+import { projects } from './projects/routes'
 
 export type { ApiEnv } from './access'
 
@@ -18,6 +19,7 @@ app.get('/login', (c) => c.redirect('/'))
 
 app.route('/clients', clients)
 app.route('/images', images)
+app.route('/projects', projects)
 
 // R2 or D1 failed: the device can retry.
 app.onError((error, c) => {

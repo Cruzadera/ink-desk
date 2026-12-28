@@ -65,6 +65,7 @@ async function seed(target: Environment) {
     // A fictitious related table stands in for the entities that arrive later.
     const sql = `${await readFile('migrations/0001_images.sql', 'utf8')}
       ${await readFile('migrations/0002_clients.sql', 'utf8')}
+      ${await readFile('migrations/0003_projects.sql', 'utf8')}
       CREATE TABLE client_images (client_id TEXT NOT NULL REFERENCES clients(id),
         image_id TEXT NOT NULL REFERENCES images(id));`
     for (const statement of statements(sql)) await env.DB.prepare(statement).run()
@@ -92,6 +93,13 @@ async function seed(target: Environment) {
       .bind('client-1', 'Lucía', '+34600112233', "It's fictitious;\nsecond line", 1, '2026-12-28')
       .run()
     await env.DB.prepare('INSERT INTO client_images VALUES (?, ?)').bind('client-1', READY).run()
+    await env.DB.prepare(
+      `INSERT INTO projects (id, client_id, notes, final_image_id, created_at)
+       VALUES ('project-1', 'client-1', 'Fictitious', ?, '2026-12-28')`,
+    )
+      .bind(READY)
+      .run()
+    await env.DB.prepare("INSERT INTO project_images VALUES (?, 'project-1')").bind(READY).run()
   })
 }
 
@@ -133,7 +141,13 @@ describe('export', () => {
 
     expect(manifest.format).toBe('inkdesk-export')
     expect(manifest.version).toBe(1)
-    expect(manifest.database.tables).toMatchObject({ images: 2, clients: 1, client_images: 1 })
+    expect(manifest.database.tables).toMatchObject({
+      images: 2,
+      clients: 1,
+      client_images: 1,
+      projects: 1,
+      project_images: 1,
+    })
     expect(manifest.files.map((file) => file.key)).toEqual([
       `images/${READY}/original`,
       `images/${READY}/thumbnail`,
@@ -227,6 +241,10 @@ describe('restore', () => {
 
     await withApp(clean, async (_env, api) => {
       expect(await (await api('')).json()).toMatchObject([{ id: READY }])
+      const project = await app.request('http://localhost/api/projects/project-1', {}, _env)
+      expect(await project.json()).toMatchObject({ notes: 'Fictitious', finalImageId: READY })
+      const attached = await app.request('http://localhost/api/projects/project-1/images', {}, _env)
+      expect(await attached.json()).toMatchObject([{ id: READY }])
       for (const variant of VARIANTS) {
         const restored = await (await api(`/${READY}/${variant}`)).arrayBuffer()
         expect(new Uint8Array(restored)).toEqual(files[variant])

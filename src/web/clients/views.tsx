@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { whatsappUrl, type Client } from '../../shared/clients'
 import { Link } from '../router'
 import type { Failure } from './api'
@@ -30,9 +31,11 @@ interface RecordProps {
   client: Client
   busy?: boolean
   onArchive: (archived: boolean) => void
+  /** The client's tattoos. */
+  children?: ReactNode
 }
 
-export function ClientRecord({ client, busy, onArchive }: RecordProps) {
+export function ClientRecord({ client, busy, onArchive, children }: RecordProps) {
   const whatsapp = whatsappUrl(client.phone)
   return (
     <>
@@ -44,8 +47,9 @@ export function ClientRecord({ client, busy, onArchive }: RecordProps) {
         </p>
         {client.notes && <p className="notes">{client.notes}</p>}
       </section>
+      {children}
       <div className="actions">
-        <Link to="/appointments/new" className="button primary">
+        <Link to={`/clients/${client.id}/projects/new`} className="button primary">
           + Nuevo tatuaje
         </Link>
         {whatsapp ? (

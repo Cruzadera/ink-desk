@@ -4,6 +4,7 @@ import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
 import { Layout } from './Layout'
 import { usePath } from './router'
+import { EditProject, NewProject, ProjectPage } from './projects/Projects'
 import { matchRoute, type ScreenName } from './routes'
 import { Screen } from './screens'
 import { ThemePicker } from './ThemePicker'
@@ -20,6 +21,12 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <ClientPage key={id} id={id} />
     case 'edit-client':
       return <EditClient key={id} id={id} />
+    case 'new-project':
+      return <NewProject key={id} clientId={id} />
+    case 'project':
+      return <ProjectPage key={id} id={id} />
+    case 'edit-project':
+      return <EditProject key={id} id={id} />
     default:
       return <Screen name={screen} />
   }

@@ -1,8 +1,7 @@
-import { Hono, type Context } from 'hono'
+import { Hono } from 'hono'
 import { matchesClient, normalizePhone, type Client, type ClientData } from '../../shared/clients'
 import type { ApiEnv } from '../access'
-
-type ClientContext = Context<{ Bindings: ApiEnv }>
+import { isJson, readJson } from '../json'
 
 interface ClientRow extends ClientData {
   id: string
@@ -31,14 +30,6 @@ async function findClient(env: ApiEnv, id: string) {
     .first<ClientRow>()
   return row && toClient(row)
 }
-
-// A JSON content type makes a cross-site request need a preflight, which is never granted.
-async function readJson(c: ClientContext): Promise<Record<string, unknown> | null> {
-  const body: unknown = await c.req.json().catch(() => null)
-  return typeof body === 'object' && body ? (body as Record<string, unknown>) : null
-}
-
-const isJson = (c: ClientContext) => c.req.header('Content-Type')?.startsWith('application/json')
 
 type Parsed = { data: ClientData; allowDuplicate: boolean } | { error: string }
 

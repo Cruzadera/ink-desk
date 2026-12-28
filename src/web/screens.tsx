@@ -14,10 +14,12 @@ function Placeholder({ title, parent, logo, children }: PlaceholderProps) {
   return (
     <>
       {parent && <BackLink fallback={parent} />}
-      {logo && <img className="logo" src="/logo.png" alt="Leptattoo Studio" />}
-      <h1>{title}</h1>
-      <p className="muted">Pantalla en preparación.</p>
-      <div className="actions">{children}</div>
+      <section className="card">
+        {logo && <img className="logo" src="/logo.png" alt="Leptattoo Studio" />}
+        <h1>{title}</h1>
+        <p className="muted">Pantalla en preparación.</p>
+        <div className="actions">{children}</div>
+      </section>
     </>
   )
 }
@@ -30,7 +32,14 @@ const action = (to: string, label: string, primary = false) => (
 
 export type PlaceholderName = Exclude<
   ScreenName,
-  'settings' | 'client-search' | 'new-client' | 'client' | 'edit-client'
+  | 'settings'
+  | 'client-search'
+  | 'new-client'
+  | 'client'
+  | 'edit-client'
+  | 'new-project'
+  | 'project'
+  | 'edit-project'
 >
 
 /** The screens of the sketches, those still without data. Their links follow docs/validation.md. */
@@ -50,17 +59,10 @@ export function Screen({ name }: { name: PlaceholderName }) {
           {action('/', 'Guardar cita', true)}
         </Placeholder>
       )
-    case 'project':
-      return (
-        <Placeholder title="Tatuaje" parent="/clients">
-          {action('/appointments/example', 'Sesión de ejemplo')}
-          {action('/appointments/new', '+ Programar otra sesión', true)}
-        </Placeholder>
-      )
     case 'appointment':
       return (
         <Placeholder title="Cita" parent="/">
-          {action('/projects/example', 'Ver el tatuaje')}
+          {action('/clients', 'Buscar cliente')}
           {action('/appointments/new', 'Cambiar fecha')}
         </Placeholder>
       )

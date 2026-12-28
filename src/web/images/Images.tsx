@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import type { ImageKind, StoredImage } from '../../shared/images'
+import { request } from '../api'
 import { prepareImage } from './prepare'
 import { uploadStore } from './uploadStore'
 
@@ -13,16 +14,21 @@ const EXTENSIONS = {
 // Listing HEIC keeps iOS from converting it, so the original arrives untouched.
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif'
 
-async function listImages(): Promise<StoredImage[]> {
-  const response = await fetch('/api/images', {
-    redirect: 'manual',
-    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  })
+async function listImages(projectId?: string): Promise<StoredImage[]> {
+  const path = projectId ? `/projects/${encodeURIComponent(projectId)}/images` : '/images'
+  const response = await request(path)
   if (!response.ok) throw new Error(`Image list failed with ${response.status}`)
   return (await response.json()) as StoredImage[]
 }
 
-export function Images() {
+interface Props {
+  /** Shows and uploads the images of one tattoo; without it, all of them. */
+  projectId?: string
+  finalImageId?: string | null
+  onFinal?: (imageId: string | null) => void
+}
+
+export function Images({ projectId, finalImageId, onFinal }: Props) {
   const [images, setImages] = useState<StoredImage[]>([])
   const [listFailed, setListFailed] = useState(false)
   const [kind, setKind] = useState<ImageKind>('reference')
@@ -32,7 +38,7 @@ export function Images() {
 
   async function refresh() {
     try {
-      setImages(await listImages())
+      setImages(await listImages(projectId))
       setListFailed(false)
     } catch {
       setListFailed(true)
@@ -42,14 +48,14 @@ export function Images() {
   // Loads on arrival and again after an upload, even one finished from another screen.
   const uploaded = upload.kind === 'done'
   useEffect(() => {
-    listImages().then(
+    listImages(projectId).then(
       (list) => {
         setImages(list)
         setListFailed(false)
       },
       () => setListFailed(true),
     )
-  }, [uploaded])
+  }, [uploaded, projectId])
 
   useEffect(() => {
     if (open) viewer.current?.showModal()
@@ -60,14 +66,22 @@ export function Images() {
     const file = input.files?.[0]
     // Allows choosing the same file again.
     input.value = ''
-    if (file) void uploadStore.send(() => prepareImage(file, kind))
+    if (file) void uploadStore.send(() => prepareImage(file, kind, projectId), projectId)
   }
 
   const uploading = upload.kind === 'uploading'
+  // The upload is shared by every screen: only its own one reports it.
+  const own = upload.projectId === projectId
+  const label = (image: StoredImage) =>
+    image.id === finalImageId ? 'Diseño final' : KIND_LABELS[image.kind]
+  // The agreed design goes first.
+  const sorted = [...images].sort(
+    (a, b) => Number(b.id === finalImageId) - Number(a.id === finalImageId),
+  )
 
   return (
     <section className="card" aria-labelledby="images-title">
-      <h2 id="images-title">Imágenes</h2>
+      <h2 id="images-title">{projectId ? 'Referencias y bocetos' : 'Imágenes'}</h2>
       <label className="field">
         Tipo
         <select value={kind} onChange={(event) => setKind(event.target.value as ImageKind)}>
@@ -84,10 +98,10 @@ export function Images() {
       </label>
       <p role="status">
         {uploading && 'Subiendo imagen…'}
-        {upload.kind === 'done' && 'Imagen guardada'}
-        {upload.kind === 'failed' && upload.message}
+        {own && upload.kind === 'done' && 'Imagen guardada'}
+        {own && upload.kind === 'failed' && upload.message}
       </p>
-      {upload.kind === 'failed' && upload.retry && (
+      {own && upload.kind === 'failed' && upload.retry && (
         <button type="button" onClick={() => void uploadStore.retry()}>
           Reintentar
         </button>
@@ -101,17 +115,32 @@ export function Images() {
         </p>
       )}
       <ul className="gallery">
-        {images.map((image) => (
+        {sorted.map((image) => (
           <li key={image.id}>
             <button type="button" onClick={() => setOpen(image)}>
-              <img src={`/api/images/${image.id}/thumbnail`} alt={KIND_LABELS[image.kind]} />
+              <img src={`/api/images/${image.id}/thumbnail`} alt={label(image)} />
             </button>
+            <span className={image.id === finalImageId ? 'tag' : 'muted'} aria-hidden="true">
+              {label(image)}
+            </span>
           </li>
         ))}
       </ul>
       {open && (
         <dialog ref={viewer} onClose={() => setOpen(null)}>
-          <img src={`/api/images/${open.id}/view`} alt={KIND_LABELS[open.kind]} />
+          <img src={`/api/images/${open.id}/view`} alt={label(open)} />
+          {onFinal && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                onFinal(open.id === finalImageId ? null : open.id)
+                viewer.current?.close()
+              }}
+            >
+              {open.id === finalImageId ? 'Quitar como diseño final' : 'Marcar como diseño final'}
+            </button>
+          )}
           <a
             href={`/api/images/${open.id}/original`}
             download={`inkdesk-${open.id}.${EXTENSIONS[open.format]}`}

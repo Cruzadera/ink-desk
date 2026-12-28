@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ClientList, ClientRecord } from './clients/views'
+import { ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
 import { Screen, type PlaceholderName } from './screens'
 
@@ -12,11 +13,24 @@ const client = {
   archived: false,
 }
 
+const project = {
+  id: 'example',
+  clientId: 'example',
+  description: '',
+  bodyArea: '',
+  size: '',
+  style: '',
+  notes: '',
+  status: 'pending' as const,
+  finalImageId: null,
+}
+
 // The client screens load their data, so their views are rendered with a fictitious client.
 function view(path: string) {
-  const name = matchRoute(path) as PlaceholderName | 'client-search' | 'client'
+  const name = matchRoute(path) as PlaceholderName | 'client-search' | 'client' | 'project'
   if (name === 'client-search') return <ClientList clients={[client]} />
   if (name === 'client') return <ClientRecord client={client} onArchive={() => {}} />
+  if (name === 'project') return <ProjectRecord project={project} />
   return <Screen name={name} />
 }
 
@@ -31,18 +45,10 @@ describe('validation scenarios', () => {
     ['a new client gets an appointment', ['/', '/appointments/new', '/']],
     [
       'a returning client wants another tattoo',
-      ['/', '/clients', '/clients/example', '/appointments/new'],
+      ['/', '/clients', '/clients/example', '/clients/example/projects/new'],
     ],
-    [
-      'the next session is prepared and moved',
-      [
-        '/',
-        '/appointments/example',
-        '/projects/example',
-        '/appointments/example',
-        '/appointments/new',
-      ],
-    ],
+    ['the next session is moved', ['/', '/appointments/example', '/appointments/new']],
+    ['the next session of a tattoo is scheduled', ['/projects/example', '/appointments/new']],
   ])('%s', (_, path) => {
     path.slice(1).forEach((next, index) => expect(links(path[index]!)).toContain(next))
   })

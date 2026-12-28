@@ -29,6 +29,8 @@ export interface NewImage {
   kind: ImageKind
   format: ImageFormat
   sizes: Sizes
+  /** The tattoo project it is attached to. */
+  projectId?: string
 }
 
 export interface StoredImage {

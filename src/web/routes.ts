@@ -6,7 +6,9 @@ const ROUTES = [
   ['/clients/new', 'new-client'],
   ['/clients/:id', 'client'],
   ['/clients/:id/edit', 'edit-client'],
+  ['/clients/:id/projects/new', 'new-project'],
   ['/projects/:id', 'project'],
+  ['/projects/:id/edit', 'edit-project'],
   ['/settings', 'settings'],
 ] as const
 
