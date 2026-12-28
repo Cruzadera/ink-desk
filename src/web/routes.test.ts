@@ -4,6 +4,8 @@ import { matchRoute } from './routes'
 describe('matchRoute', () => {
   it.each([
     ['/', 'agenda'],
+    ['/weeks/2027-01-04', 'week'],
+    ['/months/2027-01-04', 'month'],
     ['/appointments/new', 'new-appointment'],
     ['/appointments/example', 'appointment'],
     ['/clients/example/appointments/new', 'client-appointment'],

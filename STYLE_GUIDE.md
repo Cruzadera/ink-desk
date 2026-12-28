@@ -86,6 +86,11 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
   appointment is beside them; on a phone it is its own screen.
 - A cancelled appointment is struck through and named, and is not counted.
 - On a computer the client list and the open client are visible together.
+- The agenda has day, week and month views, switched above their content; the selected one is
+  marked in ink. Each moves by its own period.
+- The day view shows the open appointment beside the list from 46rem. The week stacks its days,
+  and turns into seven columns from 64rem. The month shows dots on a phone (hollow when
+  cancelled) and times and names from 46rem; a day opens its day view.
 - On a phone the final design fills the top of the tattoo record, and its primary action stays
   above the bottom bar.
 

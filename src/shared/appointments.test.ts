@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addMonths,
+  formatMonth,
+  monthGrid,
   formatPrice,
   formatStart,
   parsePrice,
@@ -76,6 +79,24 @@ describe('studio calendar', () => {
     const week = weekOf(date)
     expect(week).toHaveLength(7)
     expect([week[0], week[6]]).toEqual([monday, sunday])
+  })
+
+  it.each([
+    ['2027-01-15', '2026-12-28', '2027-01-31', 35],
+    ['2027-03-28', '2027-03-01', '2027-04-04', 35],
+    ['2026-10-01', '2026-09-28', '2026-11-01', 35],
+    ['2027-02-10', '2027-02-01', '2027-02-28', 28],
+    ['2027-08-31', '2027-07-26', '2027-09-05', 42],
+  ])('gives the whole weeks of the month of %s', (date, first, last, days) => {
+    const grid = monthGrid(date)
+    expect([grid[0], grid.at(-1), new Set(grid).size]).toEqual([first, last, days])
+  })
+
+  it('moves by months, keeping the day when the month has it', () => {
+    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28')
+    expect(addMonths('2027-01-04', -1)).toBe('2026-12-04')
+    expect(addMonths('2026-12-31', 1)).toBe('2027-01-31')
+    expect(formatMonth('2027-01-04')).toBe('enero de 2027')
   })
 
   it('tells a date from any other text', () => {

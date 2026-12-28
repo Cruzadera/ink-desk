@@ -133,9 +133,10 @@ it('warns about who already has that start and lets the artist save anyway', () 
   expect(markup).toContain('Guardar igualmente')
 })
 
-const agenda = (appointments: Appointment[], selected?: string) =>
+const agenda = (appointments: Appointment[], selected?: string, view?: 'day' | 'week' | 'month') =>
   renderToStaticMarkup(
     <AgendaView
+      view={view}
       date="2027-01-04"
       today="2027-01-04"
       appointments={appointments}
@@ -149,8 +150,6 @@ it('shows the week with the selected day and its appointments by start time', ()
   expect(markup).toContain('lunes, 4 de enero')
   expect(markup).toContain('1 cita<')
   expect(markup).toContain('href="/days/2027-01-10"')
-  expect(markup).toContain('href="/days/2026-12-28"')
-  expect(markup).toContain('href="/days/2027-01-11"')
   expect(markup).toContain('href="/appointments/appointment-1"')
   expect(markup).toContain('17:00')
   expect(markup).toContain('80,50 €')
@@ -162,6 +161,40 @@ it('tells a cancelled appointment apart and does not count it', () => {
   expect(markup).toContain('class="cancelled"')
   expect(markup).toContain('Cancelada')
   expect(markup).toContain('Sin citas')
+})
+
+it.each([
+  ['day', '/days/2027-01-03', '/days/2027-01-05', '/days/2027-01-04'],
+  ['week', '/weeks/2026-12-28', '/weeks/2027-01-11', '/weeks/2027-01-04'],
+  ['month', '/months/2026-12-04', '/months/2027-02-04', '/months/2027-01-04'],
+] as const)('moves the %s view by its period and switches view', (view, previous, next, today) => {
+  const markup = agenda([], undefined, view)
+
+  for (const href of [previous, next, today]) expect(markup).toContain(`href="${href}"`)
+  for (const kind of ['days', 'weeks', 'months']) {
+    expect(markup).toContain(`href="/${kind}/2027-01-04"`)
+  }
+})
+
+it('lists every day of the week, Monday first, with appointments by start time', () => {
+  const later = { ...appointment, id: 'appointment-2', startsAt: '2027-01-04T18:00:00.000Z' }
+  const markup = agenda([appointment, later], undefined, 'week')
+  const days = [...markup.matchAll(/<h2><a href="\/days\/([\d-]+)"/g)].map((match) => match[1])
+
+  expect([days.length, days[0], days[6]]).toEqual([7, '2027-01-04', '2027-01-10'])
+  expect(markup.indexOf('17:00')).toBeLessThan(markup.indexOf('19:00'))
+  expect(markup).toContain('href="/appointments/appointment-2"')
+})
+
+it('marks the days of the month that have appointments, cancelled ones apart', () => {
+  const cancelled = { ...appointment, id: 'appointment-2', status: 'cancelled' as const }
+  const markup = agenda([appointment, cancelled], undefined, 'month')
+
+  expect(markup).toContain('enero de 2027')
+  expect(markup).toContain('aria-label="lunes, 4 de enero, 1 cita, 1 cancelada"')
+  expect(markup).toContain('aria-label="martes, 5 de enero, sin citas"')
+  expect(markup).toContain('class="cancelled"')
+  expect(markup).toContain('href="/days/2027-01-31"')
 })
 
 it('shows no price on the detail of an appointment without one', () => {
