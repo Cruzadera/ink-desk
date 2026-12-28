@@ -1,16 +1,34 @@
 import { useState } from 'react'
+import { ClientPage, ClientSearch, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
 import { Layout } from './Layout'
 import { usePath } from './router'
-import { matchRoute } from './routes'
+import { matchRoute, type ScreenName } from './routes'
 import { Screen } from './screens'
 import { ThemePicker } from './ThemePicker'
 import { useHealth } from './useHealth'
 
+function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
+  const id = path.split('/')[2]!
+  switch (screen) {
+    case 'client-search':
+      return <ClientSearch />
+    case 'new-client':
+      return <NewClient />
+    case 'client':
+      return <ClientPage key={id} id={id} />
+    case 'edit-client':
+      return <EditClient key={id} id={id} />
+    default:
+      return <Screen name={screen} />
+  }
+}
+
 export function App() {
   const health = useHealth()
-  const screen = matchRoute(usePath())
+  const path = usePath()
+  const screen = matchRoute(path)
   const [wasReady, setWasReady] = useState(false)
   if (health.kind === 'ok' && !wasReady) setWasReady(true)
   const locked = health.kind === 'signed-out' || health.kind === 'forbidden'
@@ -36,7 +54,7 @@ export function App() {
         <>
           {/* A missing session must be noticed wherever the app is opened. */}
           {locked && <HealthStatus state={health} />}
-          <Screen name={screen} />
+          {content(screen, path)}
         </>
       )}
     </Layout>

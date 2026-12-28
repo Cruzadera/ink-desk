@@ -18,7 +18,7 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: ReactN
   {
     to: '/clients',
     label: 'Clientes',
-    screens: ['client-search', 'client', 'project'],
+    screens: ['client-search', 'new-client', 'client', 'edit-client', 'project'],
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />

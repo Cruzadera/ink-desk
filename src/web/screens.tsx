@@ -28,8 +28,13 @@ const action = (to: string, label: string, primary = false) => (
   </Link>
 )
 
-/** The screens of the sketches, still without data. Their links follow docs/validation.md. */
-export function Screen({ name }: { name: Exclude<ScreenName, 'settings'> }) {
+export type PlaceholderName = Exclude<
+  ScreenName,
+  'settings' | 'client-search' | 'new-client' | 'client' | 'edit-client'
+>
+
+/** The screens of the sketches, those still without data. Their links follow docs/validation.md. */
+export function Screen({ name }: { name: PlaceholderName }) {
   switch (name) {
     case 'agenda':
       return (
@@ -43,19 +48,6 @@ export function Screen({ name }: { name: Exclude<ScreenName, 'settings'> }) {
       return (
         <Placeholder title="Nueva cita" parent="/">
           {action('/', 'Guardar cita', true)}
-        </Placeholder>
-      )
-    case 'client-search':
-      return (
-        <Placeholder title="Buscar cliente" parent="/">
-          {action('/clients/example', 'Cliente de ejemplo')}
-        </Placeholder>
-      )
-    case 'client':
-      return (
-        <Placeholder title="Ficha de cliente" parent="/clients">
-          {action('/projects/example', 'Tatuaje de ejemplo')}
-          {action('/appointments/new', '+ Nuevo tatuaje', true)}
         </Placeholder>
       )
     case 'project':

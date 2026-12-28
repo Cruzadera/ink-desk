@@ -10,6 +10,8 @@ describe('matchRoute', () => {
     ['/clients/example', 'client'],
     ['/projects/example', 'project'],
     ['/settings', 'settings'],
+    ['/clients/new', 'new-client'],
+    ['/clients/example/edit', 'edit-client'],
     ['/clients/', 'client-search'],
     ['/nowhere', 'not-found'],
     ['/clients/example/extra', 'not-found'],
