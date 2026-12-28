@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import type { ImageKind, StoredImage } from '../../shared/images'
 import { prepareImage } from './prepare'
-import { FAILED, UploadError, uploadImage, type PreparedImage } from './upload'
+import { uploadStore } from './uploadStore'
 
 const KIND_LABELS: Record<ImageKind, string> = { reference: 'Referencia', sketch: 'Boceto' }
 const EXTENSIONS = {
@@ -12,12 +12,6 @@ const EXTENSIONS = {
 }
 // Listing HEIC keeps iOS from converting it, so the original arrives untouched.
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif'
-
-type UploadState =
-  | { kind: 'idle' }
-  | { kind: 'uploading' }
-  | { kind: 'done' }
-  | { kind: 'failed'; message: string; retry?: PreparedImage }
 
 async function listImages(): Promise<StoredImage[]> {
   const response = await fetch('/api/images', {
@@ -32,7 +26,7 @@ export function Images() {
   const [images, setImages] = useState<StoredImage[]>([])
   const [listFailed, setListFailed] = useState(false)
   const [kind, setKind] = useState<ImageKind>('reference')
-  const [upload, setUpload] = useState<UploadState>({ kind: 'idle' })
+  const upload = useSyncExternalStore(uploadStore.subscribe, uploadStore.getState)
   const [open, setOpen] = useState<StoredImage | null>(null)
   const viewer = useRef<HTMLDialogElement>(null)
 
@@ -45,36 +39,28 @@ export function Images() {
     }
   }
 
+  // Loads on arrival and again after an upload, even one finished from another screen.
+  const uploaded = upload.kind === 'done'
   useEffect(() => {
-    listImages().then(setImages, () => setListFailed(true))
-  }, [])
+    listImages().then(
+      (list) => {
+        setImages(list)
+        setListFailed(false)
+      },
+      () => setListFailed(true),
+    )
+  }, [uploaded])
 
   useEffect(() => {
     if (open) viewer.current?.showModal()
   }, [open])
-
-  async function send(prepare: () => Promise<PreparedImage>) {
-    setUpload({ kind: 'uploading' })
-    let prepared: PreparedImage | undefined
-    try {
-      prepared = await prepare()
-      await uploadImage(prepared)
-    } catch (error) {
-      const message = error instanceof UploadError ? error.message : FAILED
-      // Without a prepared image the file itself was refused: retrying cannot help.
-      setUpload({ kind: 'failed', message, retry: prepared })
-      return
-    }
-    setUpload({ kind: 'done' })
-    await refresh()
-  }
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const file = input.files?.[0]
     // Allows choosing the same file again.
     input.value = ''
-    if (file) void send(() => prepareImage(file, kind))
+    if (file) void uploadStore.send(() => prepareImage(file, kind))
   }
 
   const uploading = upload.kind === 'uploading'
@@ -102,7 +88,7 @@ export function Images() {
         {upload.kind === 'failed' && upload.message}
       </p>
       {upload.kind === 'failed' && upload.retry && (
-        <button type="button" onClick={() => void send(async () => upload.retry!)}>
+        <button type="button" onClick={() => void uploadStore.retry()}>
           Reintentar
         </button>
       )}

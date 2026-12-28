@@ -5,10 +5,109 @@
   font-family: system-ui, sans-serif;
 }
 
+body {
+  margin: 0;
+}
+
+a {
+  color: #c9b6ff;
+}
+
 main {
+  box-sizing: border-box;
   max-width: 32rem;
   margin: 0 auto;
-  padding: max(2rem, env(safe-area-inset-top)) 1.5rem 2rem;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    calc(5rem + env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+
+/* Tab bar on a phone held upright. */
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  background: #1d1a21;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+nav a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  font-size: 0.875rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+nav a[aria-current] {
+  font-weight: 700;
+  color: #f4f0ea;
+  background: #2b2632;
+}
+
+/* Side rail on an iPad and on a phone held sideways, where height is short. */
+@media (min-width: 40rem) {
+  .shell {
+    --rail: calc(8rem + env(safe-area-inset-left));
+    padding-left: var(--rail);
+  }
+
+  nav {
+    inset: 0 auto 0 0;
+    box-sizing: border-box;
+    width: var(--rail);
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-y: auto;
+  }
+
+  nav a {
+    flex: none;
+  }
+
+  main {
+    max-width: 48rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    padding-left: 1.5rem;
+  }
+}
+
+.back,
+.button {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.back {
+  text-decoration: none;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.button {
+  justify-content: center;
+  padding: 0 1rem;
+  border: 1px solid #c9b6ff;
+  border-radius: 0.75rem;
+  text-decoration: none;
+}
+
+.button.primary {
+  background: #c9b6ff;
+  color: #141216;
+  font-weight: 600;
+}
+
+.muted {
+  color: #b5afb9;
 }
 
 label {
