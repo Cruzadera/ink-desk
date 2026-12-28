@@ -1,6 +1,6 @@
 import { FAILED, UploadError, uploadImage, type PreparedImage } from './upload'
 
-export type UploadState = { projectId?: string } & (
+export type UploadState = { projectId?: string; appointmentId?: string } & (
   | { kind: 'idle' }
   | { kind: 'uploading' }
   | { kind: 'done' }
@@ -17,9 +17,14 @@ export function createUploadStore(upload: (image: PreparedImage) => Promise<void
     listeners.forEach((listener) => listener())
   }
 
-  async function send(prepare: () => Promise<PreparedImage>, projectId?: string) {
+  async function send(
+    prepare: () => Promise<PreparedImage>,
+    projectId?: string,
+    appointmentId?: string,
+  ) {
     if (state.kind === 'uploading') return
-    set({ kind: 'uploading', projectId })
+    const target = { projectId, appointmentId }
+    set({ kind: 'uploading', ...target })
     let prepared: PreparedImage | undefined
     try {
       prepared = await prepare()
@@ -27,10 +32,10 @@ export function createUploadStore(upload: (image: PreparedImage) => Promise<void
     } catch (error) {
       const message = error instanceof UploadError ? error.message : FAILED
       // Without a prepared image the file itself was refused: retrying cannot help.
-      set({ kind: 'failed', message, retry: prepared, projectId })
+      set({ kind: 'failed', message, retry: prepared, ...target })
       return
     }
-    set({ kind: 'done', projectId })
+    set({ kind: 'done', ...target })
   }
 
   return {
@@ -43,7 +48,7 @@ export function createUploadStore(upload: (image: PreparedImage) => Promise<void
     async retry() {
       if (state.kind !== 'failed' || !state.retry) return
       const image = state.retry
-      await send(async () => image, image.projectId)
+      await send(async () => image, image.projectId, image.appointmentId)
     },
   }
 }

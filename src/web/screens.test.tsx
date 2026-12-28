@@ -1,8 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Appointment } from '../shared/appointments'
-import { AgendaView } from './agenda/views'
-import { AppointmentRecord, SameStartWarning } from './appointments/views'
+import { AgendaView, selectedAppointment } from './agenda/views'
+import {
+  AppointmentHistory,
+  AppointmentRecord,
+  ChangedElsewhere,
+  SameStartWarning,
+} from './appointments/views'
 import { ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
@@ -109,6 +114,8 @@ const appointment = {
   startsAt: '2027-01-04T16:00:00.000Z',
   priceCents: 8050,
   status: 'pending' as const,
+  notes: '',
+  version: 1,
   coverImageId: null,
 }
 
@@ -202,4 +209,56 @@ it('shows no price on the detail of an appointment without one', () => {
     <AppointmentRecord appointment={{ ...appointment, priceCents: null }} />,
   )
   expect(markup).not.toContain('Precio')
+})
+
+const record = (status: Appointment['status']) =>
+  renderToStaticMarkup(
+    <AppointmentRecord appointment={{ ...appointment, status }} onStatus={() => {}} />,
+  )
+
+it('offers to complete or cancel an open session, and to edit any', () => {
+  for (const status of ['pending', 'confirmed'] as const) {
+    expect(record(status)).toContain('Marcar como realizada')
+    expect(record(status)).toContain('Cancelar cita')
+  }
+  expect(record('completed')).not.toContain('Marcar como realizada')
+  expect(record('cancelled')).not.toContain('Cancelar cita')
+  expect(record('cancelled')).toContain('href="/appointments/appointment-1/edit"')
+})
+
+it('lists the sessions of a client with their date, tattoo, price and status', () => {
+  const markup = renderToStaticMarkup(
+    <AppointmentHistory appointments={[{ ...appointment, status: 'cancelled' }]} />,
+  )
+
+  expect(markup).toContain('href="/appointments/appointment-1"')
+  expect(markup).toContain('4 de enero de 2027')
+  expect(markup).toContain('Tatuaje sin descripción')
+  expect(markup).toContain('80,50 €')
+  expect(markup).toContain('Cancelada')
+})
+
+it('shows what another device saved when a change is refused', () => {
+  const markup = renderToStaticMarkup(
+    <ChangedElsewhere appointment={{ ...appointment, notes: 'From the iPad' }} />,
+  )
+
+  expect(markup).toContain('role="alert"')
+  expect(markup).toContain('17:00')
+  expect(markup).toContain('80,50 €')
+  expect(markup).toContain('Pendiente')
+  expect(markup).toContain('From the iPad')
+})
+
+it('opens the edit screen of an appointment', () => {
+  expect(matchRoute('/appointments/appointment-1/edit')).toBe('edit-appointment')
+})
+
+it('keeps the open appointment when it is cancelled or moved away', () => {
+  const other = { ...appointment, id: 'other' }
+  const cancelled = { ...appointment, status: 'cancelled' as const }
+
+  expect(selectedAppointment([cancelled, other], appointment.id)).toBe(appointment.id)
+  expect(selectedAppointment([other], appointment.id)).toBe(appointment.id)
+  expect(selectedAppointment([cancelled, other])).toBe('other')
 })

@@ -239,6 +239,10 @@ function MonthGrid({ date, today, appointments }: PeriodProps) {
   )
 }
 
+/** The appointment open on a day: the one already open, else the first active one. */
+export const selectedAppointment = (day: Appointment[], open?: string) =>
+  open ?? day.find((item) => item.status !== 'cancelled')?.id
+
 type DayListProps = Pick<Props, 'date' | 'selected'> & { appointments: Appointment[] }
 
 function DayList({ date, appointments, selected }: DayListProps) {

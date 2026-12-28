@@ -310,6 +310,11 @@ input {
   background: var(--selected);
 }
 
+/* A list inside a record lines up with its titles. */
+.section .rows a {
+  padding-inline: 0;
+}
+
 /* A repeated phone is warned inside a form, which has its own window. */
 .form .rows a {
   padding-inline: 0;

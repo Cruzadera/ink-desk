@@ -50,9 +50,11 @@ interface RecordProps {
   onArchive: (archived: boolean) => void
   /** The client's tattoos. */
   children?: ReactNode
+  /** The client's sessions. */
+  history?: ReactNode
 }
 
-export function ClientRecord({ client, busy, onArchive, children }: RecordProps) {
+export function ClientRecord({ client, busy, onArchive, children, history }: RecordProps) {
   const whatsapp = whatsappUrl(client.phone)
   return (
     <article className="card">
@@ -106,6 +108,12 @@ export function ClientRecord({ client, busy, onArchive, children }: RecordProps)
         </div>
         {children}
       </section>
+      {history && (
+        <section className="section" aria-labelledby="history-title">
+          <h2 id="history-title">Citas</h2>
+          {history}
+        </section>
+      )}
     </article>
   )
 }

@@ -27,8 +27,19 @@ describe('private images', () => {
   beforeAll(async () => {
     platform = await getPlatformProxy<ApiEnv>({ persist: false })
     env = { ...platform.env, APP_ENV: 'local' }
-    const sql = await readFile('migrations/0001_images.sql', 'utf8')
-    await env.DB.prepare(sql.replace(/^--.*$/gm, '')).run()
+    // The image list also reads which session each photo belongs to.
+    for (const name of [
+      '0001_images',
+      '0002_clients',
+      '0003_projects',
+      '0004_appointments',
+      '0005_sessions',
+    ]) {
+      const sql = await readFile(`migrations/${name}.sql`, 'utf8')
+      for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
+        if (statement.trim()) await env.DB.prepare(statement).run()
+      }
+    }
   }, 30_000)
 
   beforeEach(async () => {
@@ -70,7 +81,13 @@ describe('private images', () => {
     expect((await complete()).status).toBe(204)
 
     expect(await (await request('')).json()).toEqual([
-      { id: ID, kind: 'reference', format: 'image/jpeg', createdAt: expect.any(String) },
+      {
+        id: ID,
+        kind: 'reference',
+        format: 'image/jpeg',
+        appointmentId: null,
+        createdAt: expect.any(String),
+      },
     ])
     for (const variant of VARIANTS) {
       const response = await request(`/${ID}/${variant}`)

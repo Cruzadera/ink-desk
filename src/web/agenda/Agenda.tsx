@@ -6,7 +6,7 @@ import { AppointmentDetail } from '../appointments/Appointments'
 import { APPOINTMENT_FAILURES } from '../appointments/views'
 import { BackLink } from '../router'
 import { useLoaded } from '../useLoaded'
-import { AgendaView, onDay, type View } from './views'
+import { AgendaView, onDay, selectedAppointment, type View } from './views'
 
 interface Props {
   view?: View
@@ -31,11 +31,17 @@ export function Agenda({ view = 'day', date, appointmentId }: Props) {
 
   const days = view === 'month' ? monthGrid(day) : weekOf(day)
   const [from, to] = [days[0]!, days.at(-1)!]
-  const [result] = useLoaded(`${from} ${to}`, (signal) => listAppointments(from, to, signal))
+  const [result, setList] = useLoaded(`${from} ${to}`, (signal) =>
+    listAppointments(from, to, signal),
+  )
   const appointments = result?.kind === 'loaded' ? result.value : null
-  const first = onDay(appointments ?? [], day).find((item) => item.status !== 'cancelled')
+  // Once open it stays, even if cancelled or moved away: what is being typed on it is not lost.
+  const [kept, setKept] = useState<{ day: string; id: string }>()
+  const current = appointmentId ?? (kept?.day === day ? kept.id : undefined)
   // The week and the month take the whole width: an appointment opens on its day.
-  const selected = view === 'day' ? (appointmentId ?? first?.id) : undefined
+  const selected =
+    view === 'day' ? selectedAppointment(onDay(appointments ?? [], day), current) : undefined
+  if (selected && (kept?.id !== selected || kept.day !== day)) setKept({ day, id: selected })
 
   return (
     <div className={`agenda ${view}-view${appointmentId ? ' open' : ''}`}>
@@ -55,7 +61,14 @@ export function Agenda({ view = 'day', date, appointmentId }: Props) {
       {selected && (
         <div className="agenda-detail">
           {appointmentId && <BackLink fallback={`/days/${day}`} />}
-          <AppointmentDetail key={selected} id={selected} />
+          <AppointmentDetail
+            key={selected}
+            id={selected}
+            onChanged={(changed) =>
+              appointments &&
+              setList(appointments.map((item) => (item.id === changed.id ? changed : item)))
+            }
+          />
         </div>
       )}
     </div>

@@ -14,7 +14,7 @@ import { COVER_IMAGE } from '../projects/covers'
 
 const SELECT = `SELECT a.id, a.project_id AS projectId, projects.client_id AS clientId,
   c.name AS clientName, projects.description AS projectDescription, a.starts_at AS startsAt,
-  a.price_cents AS priceCents, a.status, ${COVER_IMAGE} AS coverImageId
+  a.price_cents AS priceCents, a.status, a.notes, a.version, ${COVER_IMAGE} AS coverImageId
   FROM appointments a
   JOIN projects ON projects.id = a.project_id
   JOIN clients c ON c.id = projects.client_id`
@@ -37,6 +37,13 @@ interface Booking {
   allowSameStart: boolean
 }
 
+const isStatus = (value: unknown): value is AppointmentStatus =>
+  APPOINTMENT_STATUSES.includes(value as AppointmentStatus)
+
+const isPrice = (value: unknown): value is number | null =>
+  value === null ||
+  (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_PRICE_CENTS)
+
 const text = (value: unknown) => (typeof value === 'string' ? value : null)
 
 function parseBooking(body: Record<string, unknown>): Booking | null {
@@ -47,27 +54,58 @@ function parseBooking(body: Record<string, unknown>): Booking | null {
   const clientId = text(body.clientId)
   if (!id || !UUID.test(id) || !startsAt || typeof description !== 'string') return null
   if ((projectId === null) === (clientId === null)) return null
-  if (!APPOINTMENT_STATUSES.includes(status as AppointmentStatus)) return null
-  if (
-    priceCents !== null &&
-    !(
-      Number.isInteger(priceCents) &&
-      Number(priceCents) >= 0 &&
-      Number(priceCents) <= MAX_PRICE_CENTS
-    )
-  ) {
-    return null
-  }
+  if (!isStatus(status) || !isPrice(priceCents)) return null
   return {
     id,
     startsAt,
-    priceCents: priceCents as number | null,
-    status: status as AppointmentStatus,
+    priceCents,
+    status,
     projectId,
     clientId,
     description: description.trim(),
     allowSameStart: body.allowSameStart === true,
   }
+}
+
+/** The whole editable state of a session, with the version it was changed from. */
+interface Change {
+  version: number
+  startsAt: string
+  priceCents: number | null
+  status: AppointmentStatus
+  notes: string
+  allowSameStart: boolean
+}
+
+function parseChange(body: Record<string, unknown>): Change | null {
+  const { version, priceCents, status, notes } = body
+  const startsAt = toStartsAt(text(body.date) ?? '', text(body.time) ?? '')
+  if (!Number.isInteger(version) || !startsAt || typeof notes !== 'string') return null
+  if (!isStatus(status) || !isPrice(priceCents)) return null
+  return {
+    version: Number(version),
+    startsAt,
+    priceCents,
+    status,
+    notes: notes.trim(),
+    allowSameStart: body.allowSameStart === true,
+  }
+}
+
+const isSameState = (saved: Appointment, change: Change) =>
+  saved.startsAt === change.startsAt &&
+  saved.priceCents === change.priceCents &&
+  saved.status === change.status &&
+  saved.notes === change.notes
+
+/** The other active appointments that start at that moment. */
+async function sameStart(env: ApiEnv, startsAt: string, id: string) {
+  const { results } = await env.DB.prepare(
+    `${SELECT} WHERE a.starts_at = ? AND a.status != 'cancelled' AND a.id != ?`,
+  )
+    .bind(startsAt, id)
+    .all<Appointment>()
+  return results
 }
 
 /** Whether a stored appointment is what this request asks for. */
@@ -87,9 +125,20 @@ const repeated = (c: Context, saved: Appointment, booking: Booking, status: 200 
 
 export const appointments = new Hono<{ Bindings: ApiEnv }>()
 
-/** The appointments of the studio days `from` to `to`, both included, cancelled ones too. */
+/**
+ * The appointments of the studio days `from` to `to`, both included, or the whole history of
+ * `clientId`, newest first. Cancelled ones too.
+ */
 appointments.get('/', async (c) => {
-  const { from = '', to = '' } = c.req.query()
+  const { from = '', to = '', clientId } = c.req.query()
+  if (clientId) {
+    const { results } = await c.env.DB.prepare(
+      `${SELECT} WHERE projects.client_id = ? ORDER BY a.starts_at DESC, a.created_at DESC`,
+    )
+      .bind(clientId)
+      .all<Appointment>()
+    return c.json(results)
+  }
   if (!isDate(from) || !isDate(to) || from > to) return c.json({ error: 'invalid_request' }, 400)
   // The studio changes its clocks after 01:00, so every day has a midnight.
   const { results } = await c.env.DB.prepare(
@@ -121,13 +170,8 @@ appointments.post('/', async (c) => {
   if (!(await target.first())) return c.json({ error: 'not_found' }, 404)
 
   if (!booking.allowSameStart) {
-    const { results } = await DB.prepare(
-      `${SELECT} WHERE a.starts_at = ? AND a.status != 'cancelled'`,
-    )
-      .bind(booking.startsAt)
-      .all<Appointment>()
     // The same request may have been saved since it was looked up above.
-    const matches = results.filter((match) => match.id !== booking.id)
+    const matches = await sameStart(c.env, booking.startsAt, booking.id)
     if (matches.length > 0) return c.json({ error: 'same_start', matches }, 409)
   }
 
@@ -151,4 +195,39 @@ appointments.post('/', async (c) => {
   }
   // Another request with this id may have been stored first.
   return repeated(c, (await findAppointment(c.env, booking.id))!, booking, 201)
+})
+
+appointments.put('/:id', async (c) => {
+  if (!isJson(c)) return c.json({ error: 'unsupported_format' }, 415)
+  const body = await readJson(c)
+  const change = body && parseChange(body)
+  if (!change) return c.json({ error: 'invalid_request' }, 400)
+
+  const saved = await findAppointment(c.env, c.req.param('id'))
+  if (!saved) return c.json({ error: 'not_found' }, 404)
+  // A resent change answers with what it saved; any other one made from an old copy is refused.
+  const outdated = (current: Appointment) =>
+    isSameState(current, change)
+      ? c.json(current)
+      : c.json({ error: 'changed', appointment: current }, 409)
+  if (saved.version !== change.version) return outdated(saved)
+
+  // Only a session that takes a start can collide: moved, or back from being cancelled.
+  const takesStart =
+    change.status !== 'cancelled' &&
+    (change.startsAt !== saved.startsAt || saved.status === 'cancelled')
+  if (takesStart && !change.allowSameStart) {
+    const matches = await sameStart(c.env, change.startsAt, saved.id)
+    if (matches.length > 0) return c.json({ error: 'same_start', matches }, 409)
+  }
+
+  // The version is checked again by the update: another change may have arrived meanwhile.
+  const { meta } = await c.env.DB.prepare(
+    `UPDATE appointments SET starts_at = ?, price_cents = ?, status = ?, notes = ?,
+       version = version + 1 WHERE id = ? AND version = ?`,
+  )
+    .bind(change.startsAt, change.priceCents, change.status, change.notes, saved.id, saved.version)
+    .run()
+  const current = (await findAppointment(c.env, saved.id))!
+  return meta.changes > 0 ? c.json(current) : outdated(current)
 })

@@ -16,6 +16,7 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: IconNa
       'week',
       'month',
       'appointment',
+      'edit-appointment',
       'new-appointment',
       'client-appointment',
       'project-appointment',
@@ -64,8 +65,16 @@ export function Layout({ screen, children }: { screen: ScreenName; children: Rea
       <main data-screen={screen}>
         {pending && screen !== 'settings' && (
           <p role="status">
-            {/* A project upload is followed on its own screen, the rest in Settings. */}
-            <Link to={upload.projectId ? `/projects/${upload.projectId}` : '/settings'}>
+            {/* A session or tattoo upload is followed on its own screen, the rest in Settings. */}
+            <Link
+              to={
+                upload.appointmentId
+                  ? `/appointments/${upload.appointmentId}`
+                  : upload.projectId
+                    ? `/projects/${upload.projectId}`
+                    : '/settings'
+              }
+            >
               {pending}
             </Link>
           </p>

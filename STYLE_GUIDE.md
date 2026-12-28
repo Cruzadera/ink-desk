@@ -85,6 +85,10 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 - The agenda shows a week strip and the appointments of one day. From 46rem wide the open
   appointment is beside them; on a phone it is its own screen.
 - A cancelled appointment is struck through and named, and is not counted.
+- An open appointment offers its session notes and photos, then what prepares it. Rare actions
+  (cancelling) sit in its menu.
+- A change refused because another device saved first shows what is stored, and keeps what was typed.
+- The client record lists every appointment, newest first.
 - On a computer the client list and the open client are visible together.
 - The agenda has day, week and month views, switched above their content; the selected one is
   marked in ink. Each moves by its own period.

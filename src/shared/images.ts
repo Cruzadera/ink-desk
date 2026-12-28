@@ -31,6 +31,8 @@ export interface NewImage {
   sizes: Sizes
   /** The tattoo project it is attached to. */
   projectId?: string
+  /** The session of that tattoo it is a progress photo of. */
+  appointmentId?: string
 }
 
 export interface StoredImage {
@@ -38,6 +40,8 @@ export interface StoredImage {
   kind: ImageKind
   format: ImageFormat
   createdAt: string
+  /** Set on the progress photos of a session. */
+  appointmentId: string | null
 }
 
 const ascii = (bytes: Uint8Array, start: number, end: number) =>
