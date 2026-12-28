@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ClientList, ClientRecord } from './clients/views'
-import { ProjectRecord } from './projects/views'
+import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
 import { Screen, type PlaceholderName } from './screens'
 
@@ -65,4 +65,26 @@ it('offers the WhatsApp chat of a client only with a valid phone', () => {
   expect(record('+34600112233')).toContain('href="https://wa.me/34600112233"')
   expect(record('12345')).not.toContain('wa.me')
   expect(record('12345')).toContain('El teléfono no es válido para WhatsApp.')
+})
+
+it('recognises a listed client by their design, or by their initials without one', () => {
+  const list = (coverImageId: string | null) =>
+    renderToStaticMarkup(
+      <ClientList clients={[{ ...client, name: 'Lucía Romero', projectCount: 1, coverImageId }]} />,
+    )
+
+  expect(list('image-1')).toContain('src="/api/images/image-1/thumbnail"')
+  expect(list('image-1')).toContain('1 tatuaje<')
+  expect(list(null)).not.toContain('<img')
+  expect(list(null)).toContain('>LR<')
+})
+
+it('shows a listed tattoo with its image or a placeholder, and names its status', () => {
+  const list = (coverImageId: string | null) =>
+    renderToStaticMarkup(<ProjectList projects={[{ ...project, coverImageId }]} />)
+
+  expect(list('image-1')).toContain('src="/api/images/image-1/thumbnail"')
+  expect(list(null)).not.toContain('<img')
+  expect(list(null)).toContain('class="thumb empty"')
+  expect(list(null)).toMatch(/class="status pending">Pendiente</)
 })

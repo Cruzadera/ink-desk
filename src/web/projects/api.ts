@@ -1,4 +1,4 @@
-import type { Project, ProjectData } from '../../shared/projects'
+import type { ListedProject, Project, ProjectData } from '../../shared/projects'
 import { failure, load, request, type Failure } from '../api'
 
 export type SaveResult = { kind: 'saved'; project: Project } | { kind: Failure }
@@ -6,7 +6,7 @@ export type SaveResult = { kind: 'saved'; project: Project } | { kind: Failure }
 const id = encodeURIComponent
 
 export const listProjects = (clientId: string, signal?: AbortSignal) =>
-  load<Project[]>(`/projects?clientId=${id(clientId)}`, signal)
+  load<ListedProject[]>(`/projects?clientId=${id(clientId)}`, signal)
 
 export const getProject = (projectId: string, signal?: AbortSignal) =>
   load<Project>(`/projects/${id(projectId)}`, signal)

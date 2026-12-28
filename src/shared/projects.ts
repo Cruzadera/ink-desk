@@ -14,3 +14,8 @@ export interface Project extends ProjectData {
   /** The design agreed with the client, one of the project images. */
   finalImageId: string | null
 }
+
+/** A tattoo as listed, with the image that identifies it. */
+export interface ListedProject extends Project {
+  coverImageId: string | null
+}

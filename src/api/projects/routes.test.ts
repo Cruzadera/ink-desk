@@ -194,6 +194,46 @@ describe('tattoo projects', () => {
     expect(await read(`/projects/${first.id}`)).toMatchObject({ finalImageId: null })
   })
 
+  it('shows the final design of a listed tattoo, else its newest image, else none', async () => {
+    const { id } = await create()
+    const cover = async () =>
+      (await read<{ coverImageId: string | null }[]>(`/projects?clientId=${CLIENT}`))[0]!
+        .coverImageId
+
+    expect(await cover()).toBeNull()
+
+    await attach(FIRST_IMAGE, id)
+    await attach(SECOND_IMAGE, id)
+    await env.DB.prepare("UPDATE images SET created_at = '2000-01-01' WHERE id = ?")
+      .bind(FIRST_IMAGE)
+      .run()
+    expect(await cover()).toBe(SECOND_IMAGE)
+
+    await send('PUT', `/projects/${id}/final-image`, { imageId: FIRST_IMAGE })
+    expect(await cover()).toBe(FIRST_IMAGE)
+  })
+
+  it('leaves an unfinished upload out of the cover', async () => {
+    const { id } = await create()
+    await reserve(FIRST_IMAGE, id)
+
+    expect(await read(`/projects?clientId=${CLIENT}`)).toMatchObject([{ coverImageId: null }])
+  })
+
+  it('lists each client with their tattoo count and the image of the newest one with any', async () => {
+    const listed = () => read('/clients')
+    expect(await listed()).toMatchObject([{ projectCount: 0, coverImageId: null }])
+
+    const older = await create()
+    await create()
+    await env.DB.prepare("UPDATE projects SET created_at = '2000-01-01' WHERE id = ?")
+      .bind(older.id)
+      .run()
+    await attach(FIRST_IMAGE, older.id)
+
+    expect(await listed()).toMatchObject([{ projectCount: 2, coverImageId: FIRST_IMAGE }])
+  })
+
   it.each(['/projects/nothing', '/projects/nothing/images'])('answers 404 for %s', async (path) => {
     expect((await request(path)).status).toBe(404)
   })
