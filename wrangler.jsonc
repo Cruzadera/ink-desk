@@ -19,7 +19,12 @@
         { "binding": "FILES", "bucket_name": "inkdesk-production-files", "jurisdiction": "eu" },
       ],
       "d1_databases": [
-        { "binding": "DB", "database_name": "inkdesk-production", "jurisdiction": "eu" },
+        {
+          "binding": "DB",
+          "database_name": "inkdesk-production",
+          "database_id": "31d0e110-7eb1-4a30-b8f2-ad1c63a535c7",
+          "jurisdiction": "eu",
+        },
       ],
     },
   },
