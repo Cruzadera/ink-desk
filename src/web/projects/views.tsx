@@ -1,6 +1,9 @@
-import type { Project, ProjectStatus } from '../../shared/projects'
+import type { ReactNode } from 'react'
+import type { ListedProject, Project, ProjectStatus } from '../../shared/projects'
 import type { Failure } from '../api'
 import { Link } from '../router'
+import { Icon } from '../ui/Icon'
+import { Thumb } from '../ui/Thumb'
 
 export const STATUS_LABELS: Record<ProjectStatus, string> = {
   pending: 'Pendiente',
@@ -17,16 +20,20 @@ export const PROJECT_FAILURES: Record<Failure, string> = {
 
 export const projectTitle = (project: Project) => project.description || 'Tatuaje sin descripción'
 
-export function ProjectList({ projects }: { projects: Project[] }) {
+/** A mark and the name: the status is never told by color alone. */
+const Status = ({ status }: { status: ProjectStatus }) => (
+  <span className={`status ${status}`}>{STATUS_LABELS[status]}</span>
+)
+
+export function ProjectList({ projects }: { projects: ListedProject[] }) {
   return (
-    <ul className="rows">
+    <ul className="tiles">
       {projects.map((project) => (
         <li key={project.id}>
           <Link to={`/projects/${project.id}`}>
+            <Thumb imageId={project.coverImageId} />
             <strong>{projectTitle(project)}</strong>
-            <span className="muted">
-              {[STATUS_LABELS[project.status], project.bodyArea].filter(Boolean).join(' · ')}
-            </span>
+            <Status status={project.status} />
           </Link>
         </li>
       ))}
@@ -34,9 +41,15 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   )
 }
 
-export function ProjectRecord({ project }: { project: Project }) {
+interface RecordProps {
+  project: Project
+  clientName?: string
+  /** The final design and the attachments. */
+  children?: ReactNode
+}
+
+export function ProjectRecord({ project, clientName, children }: RecordProps) {
   const details = [
-    ['Estado', STATUS_LABELS[project.status]],
     ['Zona del cuerpo', project.bodyArea],
     ['Tamaño', project.size],
     ['Estilo', project.style],
@@ -44,28 +57,50 @@ export function ProjectRecord({ project }: { project: Project }) {
 
   return (
     <>
-      <h1>{projectTitle(project)}</h1>
-      <section className="card">
-        <dl className="details">
-          {details.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {project.notes && <p className="notes">{project.notes}</p>}
-      </section>
-      <div className="actions">
-        <Link to="/appointments/new" className="button primary">
-          + Programar cita
-        </Link>
-        <Link to={`/projects/${project.id}/edit`} className="button">
-          Editar
-        </Link>
-        <Link to={`/clients/${project.clientId}`} className="button">
-          Ver cliente
-        </Link>
+      <header className="page-head">
+        <div>
+          <h1>{projectTitle(project)}</h1>
+          <Link to={`/clients/${project.clientId}`} className="muted owner">
+            {clientName ?? 'Ver cliente'}
+          </Link>
+        </div>
+        <div className="toolbar">
+          <Link to={`/projects/${project.id}/edit`} className="button">
+            <Icon name="edit" />
+            Editar
+          </Link>
+          <Link to="/appointments/new" className="button primary">
+            <Icon name="plus" />
+            Programar cita
+          </Link>
+        </div>
+      </header>
+      <div className="record">
+        {children}
+        <div className="record-side">
+          <section className="card">
+            <dl className="details">
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  <Status status={project.status} />
+                </dd>
+              </div>
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          {project.notes && (
+            <section className="card">
+              <h2>Notas</h2>
+              <p className="notes">{project.notes}</p>
+            </section>
+          )}
+        </div>
       </div>
     </>
   )

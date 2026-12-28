@@ -1,18 +1,21 @@
 // Containers of the client screens: they load and save, the views only show.
 import { useEffect, useState } from 'react'
-import type { Client } from '../../shared/clients'
+import type { Client, ListedClient } from '../../shared/clients'
 import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
 import { BackLink, Link } from '../router'
+import { Icon } from '../ui/Icon'
 import { useLoaded } from '../useLoaded'
 import { getClient, searchClients, setArchived, type Loaded } from './api'
 import { ClientForm } from './ClientForm'
 import { ClientList, ClientRecord, FAILURES } from './views'
 
-export function ClientSearch() {
+function ClientSearch({ selected, revision }: { selected?: string; revision: number }) {
   const [query, setQuery] = useState('')
   // The answer is kept with its query, so the message never describes a different search.
-  const [answer, setAnswer] = useState<{ query: string; result: Loaded<Client[]> } | null>(null)
+  const [answer, setAnswer] = useState<{ query: string; result: Loaded<ListedClient[]> } | null>(
+    null,
+  )
   const result = answer?.result
 
   useEffect(() => {
@@ -22,14 +25,19 @@ export function ClientSearch() {
       if (!controller.signal.aborted) setAnswer({ query, result: next })
     })
     return () => controller.abort()
-  }, [query])
+  }, [query, revision])
 
   return (
     <>
-      <BackLink fallback="/" />
-      <h1>Clientes</h1>
-      <section className="card">
-        <label className="field">
+      <header className="page-head">
+        <h1>Clientes</h1>
+        <Link to="/clients/new" className="button primary">
+          <Icon name="plus" />
+          Nuevo cliente
+        </Link>
+      </header>
+      <section className="card flush">
+        <label className="field search">
           Buscar por nombre o teléfono
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
@@ -42,14 +50,29 @@ export function ClientSearch() {
               : 'Todavía no hay clientes.')}
         </p>
         {result && result.kind !== 'loaded' && <p role="alert">{FAILURES[result.kind]}</p>}
-        {result?.kind === 'loaded' && <ClientList clients={result.value} />}
+        {result?.kind === 'loaded' && <ClientList clients={result.value} selected={selected} />}
       </section>
-      <div className="actions">
-        <Link to="/clients/new" className="button primary">
-          + Nuevo cliente
-        </Link>
-      </div>
     </>
+  )
+}
+
+/** The list and the open client. A computer shows both; smaller screens, one of them. */
+export function Clients({ id }: { id?: string }) {
+  // Bumped when the open client changes, so the list beside it loads again.
+  const [revision, setRevision] = useState(0)
+  return (
+    <div className={id ? 'split open' : 'split'}>
+      <div className="split-list">
+        <ClientSearch selected={id} revision={revision} />
+      </div>
+      <div className="split-detail">
+        {id ? (
+          <ClientPage key={id} id={id} onChanged={() => setRevision((value) => value + 1)} />
+        ) : (
+          <p className="card muted">Elige un cliente para ver su ficha.</p>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -84,22 +107,16 @@ const Pending = ({ result }: { result: Loaded<Client> | null }) =>
 
 function ClientProjects({ clientId }: { clientId: string }) {
   const [result] = useLoaded(clientId, (signal) => listProjects(clientId, signal))
-  return (
-    <section className="card" aria-labelledby="projects-title">
-      <h2 id="projects-title">Tatuajes</h2>
-      {!result && <p role="status">Cargando…</p>}
-      {result && result.kind !== 'loaded' && <p role="alert">{PROJECT_FAILURES[result.kind]}</p>}
-      {result?.kind === 'loaded' &&
-        (result.value.length ? (
-          <ProjectList projects={result.value} />
-        ) : (
-          <p className="muted">Todavía no hay tatuajes.</p>
-        ))}
-    </section>
+  if (!result) return <p role="status">Cargando…</p>
+  if (result.kind !== 'loaded') return <p role="alert">{PROJECT_FAILURES[result.kind]}</p>
+  return result.value.length ? (
+    <ProjectList projects={result.value} />
+  ) : (
+    <p className="muted">Todavía no hay tatuajes.</p>
   )
 }
 
-export function ClientPage({ id }: { id: string }) {
+function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [result, setResult] = useClient(id)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -108,7 +125,10 @@ export function ClientPage({ id }: { id: string }) {
     setBusy(true)
     const saved = await setArchived(id, archived)
     setBusy(false)
-    if (saved.kind === 'saved') setResult({ kind: 'loaded', value: saved.client })
+    if (saved.kind === 'saved') {
+      setResult({ kind: 'loaded', value: saved.client })
+      onChanged()
+    }
     setFailed(saved.kind === 'saved' || saved.kind === 'duplicate' ? null : FAILURES[saved.kind])
   }
 

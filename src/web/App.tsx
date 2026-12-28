@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClientPage, ClientSearch, EditClient, NewClient } from './clients/Clients'
+import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
 import { Layout } from './Layout'
@@ -13,12 +13,13 @@ import { useHealth } from './useHealth'
 function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
   const id = path.split('/')[2]!
   switch (screen) {
+    // One element for both, so the list keeps its search while a client is opened.
     case 'client-search':
-      return <ClientSearch />
+      return <Clients />
     case 'new-client':
       return <NewClient />
     case 'client':
-      return <ClientPage key={id} id={id} />
+      return <Clients id={id} />
     case 'edit-client':
       return <EditClient key={id} id={id} />
     case 'new-project':

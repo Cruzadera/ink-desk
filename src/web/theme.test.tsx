@@ -73,11 +73,12 @@ describe('theme', () => {
 })
 
 describe('navigation', () => {
-  it('shows an icon and a label for every section', () => {
+  it('heads the navigation with the logo, then an icon and a label for every section', () => {
     const markup = renderToStaticMarkup(<Layout screen="agenda">content</Layout>)
 
-    expect(markup.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(4)
-    for (const label of ['Agenda', 'Clientes', 'Nueva cita', 'Ajustes']) {
+    expect(markup.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(3)
+    expect(markup).toContain('alt="Leptattoo Studio"')
+    for (const label of ['Agenda', 'Clientes', 'Ajustes']) {
       expect(markup).toContain(`<span>${label}</span>`)
     }
   })

@@ -1,6 +1,8 @@
 // Containers of the tattoo screens: they load and save, the views only show.
 import { useState } from 'react'
-import type { Loaded } from '../api'
+import type { Project } from '../../shared/projects'
+import type { Loaded as Answer } from '../api'
+import { getClient } from '../clients/api'
 import { Images } from '../images/Images'
 import { BackLink } from '../router'
 import { useLoaded } from '../useLoaded'
@@ -10,7 +12,7 @@ import { PROJECT_FAILURES, ProjectRecord } from './views'
 
 const useProject = (id: string) => useLoaded(id, (signal) => getProject(id, signal))
 
-const Pending = ({ result }: { result: Loaded<unknown> | null }) =>
+const Pending = ({ result }: { result: Answer<unknown> | null }) =>
   result && result.kind !== 'loaded' ? (
     <p role="alert">{PROJECT_FAILURES[result.kind]}</p>
   ) : (
@@ -27,7 +29,7 @@ export function NewProject({ clientId }: { clientId: string }) {
   )
 }
 
-export function ProjectPage({ id }: { id: string }) {
+function Record({ id }: { id: string }) {
   const [result, setProject] = useProject(id)
   const [failed, setFailed] = useState<string | null>(null)
 
@@ -37,22 +39,41 @@ export function ProjectPage({ id }: { id: string }) {
     setFailed(saved.kind === 'saved' ? null : PROJECT_FAILURES[saved.kind])
   }
 
+  if (result?.kind !== 'loaded') return <Pending result={result} />
+  return <Loaded project={result.value} failed={failed} onFinal={chooseFinal} />
+}
+
+function Loaded({
+  project,
+  failed,
+  onFinal,
+}: {
+  project: Project
+  failed: string | null
+  onFinal: (imageId: string | null) => Promise<void>
+}) {
+  // The name only decorates the link to the client, which works without it.
+  const [client] = useLoaded(project.clientId, (signal) => getClient(project.clientId, signal))
+  return (
+    <ProjectRecord
+      project={project}
+      clientName={client?.kind === 'loaded' ? client.value.name : undefined}
+    >
+      {failed && <p role="alert">{failed}</p>}
+      <Images
+        projectId={project.id}
+        finalImageId={project.finalImageId}
+        onFinal={(imageId) => void onFinal(imageId)}
+      />
+    </ProjectRecord>
+  )
+}
+
+export function ProjectPage({ id }: { id: string }) {
   return (
     <>
       <BackLink fallback="/clients" />
-      {result?.kind === 'loaded' ? (
-        <>
-          <ProjectRecord project={result.value} />
-          {failed && <p role="alert">{failed}</p>}
-          <Images
-            projectId={id}
-            finalImageId={result.value.finalImageId}
-            onFinal={(imageId) => void chooseFinal(imageId)}
-          />
-        </>
-      ) : (
-        <Pending result={result} />
-      )}
+      <Record id={id} />
     </>
   )
 }

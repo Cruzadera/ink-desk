@@ -1,29 +1,34 @@
 # InkDesk style guide
 
-Design line: **ink and gold**, taken from the Leptattoo Studio logo. Read this before adding or changing a screen.
+Design line: **ink and gold**, taken from the Leptattoo Studio logo, with the designs first. Read this before adding or changing a screen.
 The values live in [src/web/styles.css](src/web/styles.css).
 
 ## Principles
 
-- Paper and ink: a cream page with white windows on top (light theme) and strong text, so the studio's drawings stand out.
-- Flat: thin borders, no shadows or gradients.
+- The tattoo designs lead: clients and tattoos are recognised by their image.
+- Cream page with white windows, without borders. Lists are divided by a thin line.
+- One gold action per screen; the rest are discreet.
+- Flat: no shadows or gradients.
 - Phone and tablet come first; the computer layout follows.
 
 ## Color
 
 Use the variables for theme colors, not raw values. Each theme gives them its own value.
 
-| Variable    | Light     | Dark      | Use                                |
-| ----------- | --------- | --------- | ---------------------------------- |
-| `--bg`      | `#faf6ea` | `#121210` | Page                               |
-| `--surface` | `#ffffff` | `#121210` | Windows, fields, buttons, dialogs  |
-| `--ink`     | `#0b0b09` | `#f4f0ea` | Text, outlined buttons             |
-| `--muted`   | `#55524a` | `#b3aea3` | Secondary text                     |
-| `--line`    | `#b9b5aa` | `#66635a` | Borders of cards and controls      |
-| `--nav`     | `#0b0b09` | `#232320` | Navigation bar, with white text    |
-| `--gold`    | `#eac012` | `#eac012` | Primary action and current section |
+| Variable     | Light     | Dark      | Use                                |
+| ------------ | --------- | --------- | ---------------------------------- |
+| `--bg`       | `#faf6ea` | `#121210` | Page, image placeholders           |
+| `--surface`  | `#ffffff` | `#1d1d1a` | Windows, controls, dialogs         |
+| `--ink`      | `#0b0b09` | `#f4f0ea` | Text                               |
+| `--muted`    | `#625e54` | `#b3aea3` | Secondary text                     |
+| `--line`     | `#ece5d3` | `#34332d` | Dividers inside a window           |
+| `--control`  | `#8c8675` | `#7d796e` | Borders of controls                |
+| `--selected` | `#fbf3d3` | `#35301b` | The record open beside its list    |
+| `--nav`      | `#0b0b09` | `#1d1d1a` | Navigation bar, with light text    |
+| `--gold`     | `#eac012` | `#eac012` | Primary action and current section |
 
-- Gold marks only the primary action, the current section and the selected option.
+- Gold marks only the primary action, the current section and the final design.
+  A selected option is marked in ink.
 - Text on gold is always `--black`. Never use gold as text on a light ground (contrast 1.7:1).
 - Text must pass WCAG AA in both themes.
 
@@ -33,36 +38,53 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 - The dark values appear twice in the stylesheet: under `prefers-color-scheme: dark` and under
   `[data-theme='dark']`. Change both.
 - A new color needs a variable with a light and a dark value.
-- The logo keeps its own colors and sits on a white disc in the dark theme.
+- The dark theme keeps the same structure: windows lighter than the page.
+- The logo keeps its own colors and sits on a white disc on dark grounds.
 
 ## Type
 
-- Headings (`h1`, `h2`): Quicksand 300, bundled with the app.
-- Text and data: the system font.
+- One typeface, Outfit, bundled with the app: 400 for text, 500 for titles and names, 600 for
+  the primary action and the current section.
 - Script lettering appears only inside the logo.
 
 ## Shapes and components
 
-| Element          | Rule                                                        |
-| ---------------- | ----------------------------------------------------------- |
-| Buttons, selects | Pill shape, at least 2.75rem high                           |
-| Primary action   | `.button.primary`; one per screen                           |
-| Secondary action | `.button`, outlined                                         |
-| Window           | Screen content sits in `.card`, never loose on the page     |
-| Grouped content  | `.card`, 1.25rem radius, with an `h2` title (or a `legend`) |
-| Form control     | `label.field`: the label above the control                  |
-| Text field       | Full width, pill shape; a text area has a 1.25rem radius    |
-| Form             | `.form`: one column, narrow                                 |
-| List of records  | `.rows`: one bordered link per record, name over detail     |
-| Navigation entry | 24x24 stroke icon (`aria-hidden`) plus a short label        |
+| Element          | Rule                                                                      |
+| ---------------- | ------------------------------------------------------------------------- |
+| Buttons, selects | Soft corners (0.75rem), at least 2.875rem high                            |
+| Primary action   | `.button.primary`; one per screen                                         |
+| Secondary action | `.button`, thin border                                                    |
+| Rare actions     | Inside a `details.menu` (for example, archiving)                          |
+| Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list      |
+| Screen title     | `.page-head`: title, then its actions                                     |
+| Form control     | `label.field`: the label above the control                                |
+| Form             | `.form`: one column, narrow                                               |
+| List of records  | `.rows`: image, name over detail, thin line between rows                  |
+| Grid of tattoos  | `.tiles`: square image, name and status                                   |
+| Record image     | `Thumb` ([src/web/ui/Thumb.tsx](src/web/ui/Thumb.tsx))                    |
+| Status           | `.status`: a mark whose shape changes, and its name; never color alone    |
+| Icon             | `Icon` ([src/web/ui/Icon.tsx](src/web/ui/Icon.tsx)), with a visible label |
+
+## Images
+
+- A tattoo shows its final design, else its newest image. A client shows the image of their
+  newest tattoo that has one.
+- Without an image: the client's initials, or an image icon. It must still look finished.
+- The final design is the largest element of the tattoo record.
 
 ## Layouts
 
-| Layout   | Condition                                   | Navigation                        |
-| -------- | ------------------------------------------- | --------------------------------- |
-| Phone    | Narrower than 40rem                         | Bottom bar, icon over label       |
-| Tablet   | 40rem or wider, not a computer              | Narrow side rail, icon over label |
-| Computer | 64rem or wider, with a mouse (fine pointer) | Wide side bar, icon beside label  |
+| Layout   | Condition                                   | Navigation                            |
+| -------- | ------------------------------------------- | ------------------------------------- |
+| Phone    | Narrower than 40rem                         | Bottom bar, icon over label           |
+| Tablet   | 40rem or wider, not a computer              | Side rail headed by the logo          |
+| Computer | 64rem or wider, with a mouse (fine pointer) | Side bar headed by the logo, labelled |
+
+- The navigation has Agenda, Clientes and Ajustes.
+- The logo heads the navigation on a tablet and a computer, and the main screen on a phone.
+- On a computer the client list and the open client are visible together.
+- On a phone the final design fills the top of the tattoo record, and its primary action stays
+  above the bottom bar.
 
 Respect the safe area insets and check that nothing scrolls sideways at 390px.
 
@@ -70,5 +92,6 @@ Respect the safe area insets and check that nothing scrolls sideways at 390px.
 
 - Looks right in the three layouts and in both themes.
 - Uses the variables and the components above.
-- Controls have a visible label and work with the keyboard.
+- Looks finished with and without images.
+- Controls have a visible label (or an `aria-label`) and work with the keyboard.
 - Interface copy is in Spanish.

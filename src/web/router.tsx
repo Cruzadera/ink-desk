@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { Icon } from './ui/Icon'
 
 const NAVIGATED = 'inkdesk:navigated'
 
@@ -71,7 +72,8 @@ export function BackLink({ fallback }: { fallback: string }) {
         goBack(fallback)
       }}
     >
-      ‹ Volver
+      <Icon name="back" />
+      <span>Volver</span>
     </a>
   )
 }
