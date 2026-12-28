@@ -20,6 +20,7 @@ const PATHS = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="M15 5l-7 7 7 7" />,
+  forward: <path d="M9 5l7 7-7 7" />,
   edit: <path d="M4 20l1-4L16 5l3 3L8 19z" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   chat: <path d="M4 20l1.3-4A8 8 0 1 1 8 18.700z" />,

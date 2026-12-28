@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AppointmentPage, NewAppointment } from './appointments/Appointments'
+import { Agenda } from './agenda/Agenda'
+import { NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
@@ -7,13 +8,20 @@ import { Layout } from './Layout'
 import { usePath } from './router'
 import { EditProject, NewProject, ProjectPage } from './projects/Projects'
 import { matchRoute, type ScreenName } from './routes'
-import { Screen } from './screens'
+import { NotFound } from './screens'
 import { ThemePicker } from './ThemePicker'
 import { useHealth } from './useHealth'
 
 function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
   const id = path.split('/')[2]!
   switch (screen) {
+    // One element for the three, so the week stays loaded while moving around it.
+    case 'agenda':
+      return <Agenda />
+    case 'day':
+      return <Agenda date={id} />
+    case 'appointment':
+      return <Agenda appointmentId={id} />
     // One element for both, so the list keeps its search while a client is opened.
     case 'client-search':
       return <Clients />
@@ -35,10 +43,8 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <NewAppointment key={id} clientId={id} />
     case 'project-appointment':
       return <NewAppointment key={id} projectId={id} />
-    case 'appointment':
-      return <AppointmentPage key={id} id={id} />
     default:
-      return <Screen name={screen} />
+      return <NotFound />
   }
 }
 

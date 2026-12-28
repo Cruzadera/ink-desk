@@ -1,11 +1,14 @@
+import type { ReactNode } from 'react'
 import {
   formatPrice,
   formatStart,
   type Appointment,
   type AppointmentStatus,
 } from '../../shared/appointments'
+import { whatsappUrl } from '../../shared/clients'
 import type { Failure } from '../api'
 import { Link } from '../router'
+import { Icon } from '../ui/Icon'
 
 export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
   pending: 'Pendiente',
@@ -20,41 +23,66 @@ export const APPOINTMENT_FAILURES: Record<Failure, string> = {
   error: 'No hay conexión con el servidor. Inténtalo de nuevo.',
 }
 
-const tattooTitle = (appointment: Appointment) =>
+export const tattooTitle = (appointment: Appointment) =>
   appointment.projectDescription || 'Tatuaje sin descripción'
 
-export function AppointmentRecord({ appointment }: { appointment: Appointment }) {
+interface RecordProps {
+  appointment: Appointment
+  phone?: string
+  /** The notes of the tattoo. */
+  notes?: string
+  /** The final design and the references. */
+  children?: ReactNode
+}
+
+export function AppointmentRecord({ appointment, phone, notes, children }: RecordProps) {
+  const whatsapp = phone ? whatsappUrl(phone) : null
   return (
     <>
-      <h1>Cita</h1>
       <section className="card">
+        <h2>
+          <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
+        </h2>
+        <p className="muted">{tattooTitle(appointment)}</p>
         <dl className="details">
           <div>
             <dt>Fecha y hora</dt>
             <dd>{formatStart(appointment.startsAt)}</dd>
           </div>
-          <div>
-            <dt>Cliente</dt>
-            <dd>
-              <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Tatuaje</dt>
-            <dd>
-              <Link to={`/projects/${appointment.projectId}`}>{tattooTitle(appointment)}</Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Precio</dt>
-            <dd>{formatPrice(appointment.priceCents)}</dd>
-          </div>
+          {appointment.priceCents !== null && (
+            <div>
+              <dt>Precio</dt>
+              <dd>{formatPrice(appointment.priceCents)}</dd>
+            </div>
+          )}
           <div>
             <dt>Estado</dt>
-            <dd>{APPOINTMENT_STATUS_LABELS[appointment.status]}</dd>
+            <dd>
+              <span className={`status ${appointment.status}`}>
+                {APPOINTMENT_STATUS_LABELS[appointment.status]}
+              </span>
+            </dd>
           </div>
         </dl>
+        <div className="actions">
+          <Link to={`/projects/${appointment.projectId}`} className="button">
+            Ver tatuaje
+          </Link>
+          {whatsapp && (
+            <a href={whatsapp} className="button" target="_blank" rel="noopener noreferrer">
+              <Icon name="chat" />
+              WhatsApp
+            </a>
+          )}
+        </div>
       </section>
+      {notes && (
+        <section className="card">
+          <h2>Notas</h2>
+          <p className="notes">{notes}</p>
+        </section>
+      )}
+      {children}
     </>
   )
 }

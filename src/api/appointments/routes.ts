@@ -1,6 +1,8 @@
 import { Hono, type Context } from 'hono'
 import {
+  addDays,
   APPOINTMENT_STATUSES,
+  isDate,
   MAX_PRICE_CENTS,
   toStartsAt,
   type Appointment,
@@ -8,13 +10,14 @@ import {
 } from '../../shared/appointments'
 import type { ApiEnv } from '../access'
 import { isJson, readJson } from '../json'
+import { COVER_IMAGE } from '../projects/covers'
 
-const SELECT = `SELECT a.id, a.project_id AS projectId, p.client_id AS clientId,
-  c.name AS clientName, p.description AS projectDescription, a.starts_at AS startsAt,
-  a.price_cents AS priceCents, a.status
+const SELECT = `SELECT a.id, a.project_id AS projectId, projects.client_id AS clientId,
+  c.name AS clientName, projects.description AS projectDescription, a.starts_at AS startsAt,
+  a.price_cents AS priceCents, a.status, ${COVER_IMAGE} AS coverImageId
   FROM appointments a
-  JOIN projects p ON p.id = a.project_id
-  JOIN clients c ON c.id = p.client_id`
+  JOIN projects ON projects.id = a.project_id
+  JOIN clients c ON c.id = projects.client_id`
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -83,6 +86,19 @@ const repeated = (c: Context, saved: Appointment, booking: Booking, status: 200 
     : c.json({ error: 'already_saved', appointment: saved }, 409)
 
 export const appointments = new Hono<{ Bindings: ApiEnv }>()
+
+/** The appointments of the studio days `from` to `to`, both included, cancelled ones too. */
+appointments.get('/', async (c) => {
+  const { from = '', to = '' } = c.req.query()
+  if (!isDate(from) || !isDate(to) || from > to) return c.json({ error: 'invalid_request' }, 400)
+  // The studio changes its clocks after 01:00, so every day has a midnight.
+  const { results } = await c.env.DB.prepare(
+    `${SELECT} WHERE a.starts_at >= ? AND a.starts_at < ? ORDER BY a.starts_at, a.created_at`,
+  )
+    .bind(toStartsAt(from, '00:00'), toStartsAt(addDays(to, 1), '00:00'))
+    .all<Appointment>()
+  return c.json(results)
+})
 
 appointments.get('/:id', async (c) => {
   const appointment = await findAppointment(c.env, c.req.param('id'))
