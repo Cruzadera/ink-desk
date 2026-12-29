@@ -18,6 +18,7 @@ const PATHS = {
       <circle cx="8" cy="17" r="2" />
     </>
   ),
+  euro: <path d="M18 6.5A7 7 0 1 0 18 17.500M4 10h9M4 14h9" />,
   plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="M15 5l-7 7 7 7" />,
   forward: <path d="M9 5l7 7-7 7" />,

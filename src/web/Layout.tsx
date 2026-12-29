@@ -40,6 +40,7 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: IconNa
     ],
     icon: 'person',
   },
+  { to: '/earnings', label: 'Ingresos', screens: ['earnings'], icon: 'euro' },
   { to: '/settings', label: 'Ajustes', screens: ['settings'], icon: 'settings' },
 ]
 

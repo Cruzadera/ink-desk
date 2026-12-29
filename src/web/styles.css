@@ -1049,6 +1049,34 @@ label {
   max-width: 40rem;
 }
 
+/* Earnings: the week and the month, side by side when there is room. */
+.earnings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  align-items: start;
+  gap: 1rem;
+  max-width: 48rem;
+}
+
+.period p {
+  margin: 0.25rem 0 0;
+}
+
+.period-dates::first-letter {
+  text-transform: uppercase;
+}
+
+.period .total {
+  margin-top: 0.75rem;
+  font-size: 2.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.period .toolbar {
+  margin-top: 1rem;
+}
+
 /* Smaller screens show the list or the open client. */
 .split {
   display: grid;

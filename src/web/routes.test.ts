@@ -14,6 +14,7 @@ describe('matchRoute', () => {
     ['/clients/example', 'client'],
     ['/projects/example', 'project'],
     ['/settings', 'settings'],
+    ['/earnings', 'earnings'],
     ['/clients/example/projects/new', 'new-project'],
     ['/projects/example/edit', 'edit-project'],
     ['/clients/new', 'new-client'],
