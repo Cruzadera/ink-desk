@@ -33,7 +33,11 @@ export function createUpdateStore(reload: () => void = () => location.reload()) 
     },
     start(register: Register) {
       activate = register({
-        onNeedRefresh: () => set('available'),
+        onNeedRefresh() {
+          // A version found long after launch is reported twice: the second report
+          // must not undo an update the user already accepted, or it never reloads.
+          if (state !== 'updating') set('available')
+        },
         onNeedReload() {
           if (state === 'updating') return reload()
           inControl = true

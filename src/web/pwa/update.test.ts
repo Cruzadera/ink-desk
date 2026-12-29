@@ -37,6 +37,19 @@ describe('app update', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('still reloads when the version is reported again after the user accepts', () => {
+    const { store, reload, options } = setup()
+    options().onNeedRefresh()
+    store.apply()
+
+    // A version found long after launch is reported on install and again once it waits.
+    options().onNeedRefresh()
+    expect(store.getState()).toBe('updating')
+
+    options().onNeedReload()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('reloads on its own when no worker controls the page, as on the first launch', async () => {
     vi.stubGlobal('navigator', { serviceWorker: { controller: null } })
     const { store, activate, reload, options } = setup()
