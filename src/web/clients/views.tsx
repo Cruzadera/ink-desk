@@ -46,6 +46,8 @@ export function ClientList({ clients, selected }: ListProps) {
 
 interface RecordProps {
   client: Client
+  /** The way back, shown beside the name. */
+  back?: ReactNode
   busy?: boolean
   onArchive: (archived: boolean) => void
   /** The client's tattoos. */
@@ -54,16 +56,19 @@ interface RecordProps {
   history?: ReactNode
 }
 
-export function ClientRecord({ client, busy, onArchive, children, history }: RecordProps) {
+export function ClientRecord({ client, back, busy, onArchive, children, history }: RecordProps) {
   const whatsapp = whatsappUrl(client.phone)
   return (
     <article className="card">
       <header className="record-head">
-        <div>
-          <h1>{client.name}</h1>
-          <a href={`tel:${client.phone}`} className="muted phone">
-            {client.phone}
-          </a>
+        <div className="title-row">
+          {back}
+          <div>
+            <h1>{client.name}</h1>
+            <a href={`tel:${client.phone}`} className="muted phone">
+              {client.phone}
+            </a>
+          </div>
         </div>
         <div className="toolbar">
           {whatsapp && (

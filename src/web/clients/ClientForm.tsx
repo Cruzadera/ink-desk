@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { normalizePhone, type Client } from '../../shared/clients'
 import { goBack, navigate } from '../router'
 import { saveClient } from './api'
+import { takesPhone, warnsAboutPhone } from './phoneField'
 import { ClientList, FAILURES } from './views'
 
 const INVALID_PHONE = 'Escribe un teléfono válido. Si no es de España, empieza por + y el prefijo.'
@@ -20,11 +21,16 @@ export function ClientForm({ client, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [matches, setMatches] = useState<Client[]>([])
   const [saving, setSaving] = useState(false)
+  // Set on leaving the field or saving, and cleared by typing again.
+  const [phoneLeft, setPhoneLeft] = useState(false)
+  const phoneErrorId = useId()
+  const phoneError = warnsAboutPhone(phone, phoneLeft)
 
   async function save(allowDuplicate: boolean) {
     setMatches([])
+    setPhoneLeft(true)
     if (!name.trim()) return setError('Escribe el nombre.')
-    if (!normalizePhone(phone)) return setError(INVALID_PHONE)
+    if (!normalizePhone(phone)) return setError(null)
     setError(null)
     setSaving(true)
     const result = await saveClient({ name, phone, notes, allowDuplicate }, client?.id)
@@ -59,13 +65,23 @@ export function ClientForm({ client, onSaved }: Props) {
           value={phone}
           required
           autoComplete="off"
+          aria-invalid={phoneError}
+          aria-describedby={phoneError ? phoneErrorId : undefined}
+          onBlur={() => setPhoneLeft(phone !== '')}
           onChange={(event) => {
+            if (!takesPhone(event.target.value, phone)) return
             setPhone(event.target.value)
+            setPhoneLeft(false)
             // The warning was about the previous number.
             setMatches([])
           }}
         />
       </label>
+      {phoneError && (
+        <p id={phoneErrorId} className="field-error" role="alert">
+          {INVALID_PHONE}
+        </p>
+      )}
       <label className="field">
         Notas (opcional)
         <textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} />

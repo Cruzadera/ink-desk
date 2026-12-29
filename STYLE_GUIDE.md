@@ -58,6 +58,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | App notice       | `.notice`, above the screen: no connection, new version                   |
 | Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list      |
 | Screen title     | `.page-head`: title, then its actions                                     |
+| Way back         | `.title-row`: an arrow on the title's line (`BackTitle` or `BackLink`)    |
 | Form control     | `label.field`: the label above the control                                |
 | Form             | `.form`: one column, narrow                                               |
 | List of records  | `.rows`: image, name over detail, thin line between rows                  |
@@ -92,6 +93,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
   (cancelling) sit in its menu.
 - A change refused because another device saved first shows what is stored, and keeps what was typed.
 - The client record lists every appointment, newest first.
+- A phone field takes no more digits than a number can have. Its error sits under it, and appears
+  on leaving it, on saving, or once no more digits fit, not while the number is being typed.
 - On a computer the client list and the open client are visible together.
 - The agenda has day, week and month views, switched above their content; the selected one is
   marked in ink. Each moves by its own period.

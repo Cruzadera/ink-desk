@@ -43,12 +43,14 @@ export function ProjectList({ projects }: { projects: ListedProject[] }) {
 
 interface RecordProps {
   project: Project
+  /** The way back, shown beside the title. */
+  back?: ReactNode
   clientName?: string
   /** The final design and the attachments. */
   children?: ReactNode
 }
 
-export function ProjectRecord({ project, clientName, children }: RecordProps) {
+export function ProjectRecord({ project, back, clientName, children }: RecordProps) {
   const details = [
     ['Zona del cuerpo', project.bodyArea],
     ['Tamaño', project.size],
@@ -58,11 +60,14 @@ export function ProjectRecord({ project, clientName, children }: RecordProps) {
   return (
     <>
       <header className="page-head">
-        <div>
-          <h1>{projectTitle(project)}</h1>
-          <Link to={`/clients/${project.clientId}`} className="muted owner">
-            {clientName ?? 'Ver cliente'}
-          </Link>
+        <div className="title-row">
+          {back}
+          <div>
+            <h1>{projectTitle(project)}</h1>
+            <Link to={`/clients/${project.clientId}`} className="muted owner">
+              {clientName ?? 'Ver cliente'}
+            </Link>
+          </div>
         </div>
         <div className="toolbar">
           <Link to={`/projects/${project.id}/edit`} className="button">
