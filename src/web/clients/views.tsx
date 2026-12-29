@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react'
-import { whatsappUrl, type Client, type ListedClient } from '../../shared/clients'
+import {
+  whatsappUrl,
+  type Client,
+  type ClientContents,
+  type ListedClient,
+} from '../../shared/clients'
 import { Link } from '../router'
 import { Icon } from '../ui/Icon'
 import { Thumb } from '../ui/Thumb'
@@ -11,6 +16,13 @@ export const FAILURES: Record<Failure, string> = {
   error: 'No hay conexión con el servidor. Inténtalo de nuevo.',
 }
 
+/** A deletion that stopped halfway is finished by repeating it. */
+export const DELETION_FAILURES: Record<Failure, string> = {
+  ...FAILURES,
+  error:
+    'No se ha podido borrar del todo y puede que sus imágenes ya no se vean. Vuelve a intentarlo.',
+}
+
 interface ListProps {
   /** Listed clients bring their image and tattoo count; duplicate warnings do not. */
   clients: (Client & Partial<ListedClient>)[]
@@ -18,7 +30,9 @@ interface ListProps {
   selected?: string
 }
 
-const tattoos = (count: number) => `${count} ${count === 1 ? 'tatuaje' : 'tatuajes'}`
+const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
+const tattoos = (count: number) => counted(count, 'tatuaje', 'tatuajes')
 
 export function ClientList({ clients, selected }: ListProps) {
   return (
@@ -46,24 +60,32 @@ export function ClientList({ clients, selected }: ListProps) {
 
 interface RecordProps {
   client: Client
+  /** The way back, shown beside the name. */
+  back?: ReactNode
   busy?: boolean
   onArchive: (archived: boolean) => void
+  /** Offers deleting the client. */
+  onDelete?: () => void
   /** The client's tattoos. */
   children?: ReactNode
   /** The client's sessions. */
   history?: ReactNode
 }
 
-export function ClientRecord({ client, busy, onArchive, children, history }: RecordProps) {
+export function ClientRecord(props: RecordProps) {
+  const { client, back, busy, onArchive, onDelete, children, history } = props
   const whatsapp = whatsappUrl(client.phone)
   return (
     <article className="card">
       <header className="record-head">
-        <div>
-          <h1>{client.name}</h1>
-          <a href={`tel:${client.phone}`} className="muted phone">
-            {client.phone}
-          </a>
+        <div className="title-row">
+          {back}
+          <div>
+            <h1>{client.name}</h1>
+            <a href={`tel:${client.phone}`} className="muted phone">
+              {client.phone}
+            </a>
+          </div>
         </div>
         <div className="toolbar">
           {whatsapp && (
@@ -84,14 +106,29 @@ export function ClientRecord({ client, busy, onArchive, children, history }: Rec
             <summary className="button" aria-label="Más acciones">
               <Icon name="more" />
             </summary>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => onArchive(!client.archived)}
-            >
-              {client.archived ? 'Recuperar cliente' : 'Archivar cliente'}
-            </button>
+            <div className="menu-items">
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => onArchive(!client.archived)}
+              >
+                {client.archived ? 'Recuperar cliente' : 'Archivar cliente'}
+              </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  onClick={(event) => {
+                    event.currentTarget.closest('details')?.removeAttribute('open')
+                    onDelete()
+                  }}
+                >
+                  Borrar cliente
+                </button>
+              )}
+            </div>
           </details>
         </div>
       </header>
@@ -115,5 +152,30 @@ export function ClientRecord({ client, busy, onArchive, children, history }: Rec
         </section>
       )}
     </article>
+  )
+}
+
+/** What deleting a client removes, once it has been counted. */
+export function ClientDeletion(props: { client: Client; contents?: ClientContents }) {
+  const { client, contents } = props
+  return (
+    <>
+      <p>Se borrará para siempre a {client.name}, con todo lo suyo:</p>
+      {contents ? (
+        <ul className="removed">
+          <li>{tattoos(contents.tattoos)}</li>
+          <li>{counted(contents.appointments, 'cita', 'citas')}</li>
+          <li>{counted(contents.images, 'imagen', 'imágenes')}</li>
+        </ul>
+      ) : (
+        <p role="status">Contando lo que se va a borrar…</p>
+      )}
+      <p>No se puede deshacer.</p>
+      {!client.archived && (
+        <p className="muted">
+          Si solo quieres quitar al cliente de la lista, archívalo: se conserva su historial.
+        </p>
+      )}
+    </>
   )
 }

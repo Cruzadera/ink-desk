@@ -18,7 +18,8 @@ HEIC, the app asks for a JPEG instead. The artist has mentioned JPG and PNG desi
 
 Objects are stored as `images/<id>/original`, `view` and `thumbnail`; `<id>` is the stable key in the `images`
 table. An upload that was abandoned stays `pending`, is never listed and still counts towards the 8 GB.
-Deleting images is not available yet.
+Images are deleted, with their stored files, only when their client is deleted; a single image cannot be
+deleted yet.
 
 ## Local development
 

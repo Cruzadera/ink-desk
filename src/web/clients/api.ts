@@ -1,4 +1,4 @@
-import type { Client, ClientData, ListedClient } from '../../shared/clients'
+import type { Client, ClientContents, ClientData, ListedClient } from '../../shared/clients'
 import { failure, load, request, type Failure } from '../api'
 
 export type { Failure, Loaded } from '../api'
@@ -32,3 +32,16 @@ export const saveClient = (data: ClientData & { allowDuplicate?: boolean }, id?:
 
 export const setArchived = (id: string, archived: boolean) =>
   save(`/${encodeURIComponent(id)}/archived`, 'PUT', { archived })
+
+/** What deleting the client would remove. */
+export const getClientContents = (id: string) =>
+  load<ClientContents>(`/clients/${encodeURIComponent(id)}/deletion`)
+
+export async function deleteClient(id: string): Promise<{ kind: 'deleted' } | { kind: Failure }> {
+  try {
+    const response = await request(`/clients/${encodeURIComponent(id)}`, 'DELETE')
+    return { kind: response.ok ? 'deleted' : failure(response) }
+  } catch {
+    return { kind: 'error' }
+  }
+}

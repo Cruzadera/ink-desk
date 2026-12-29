@@ -2,16 +2,19 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Appointment } from '../shared/appointments'
 import { Agenda } from './agenda/Agenda'
+import type { ClientContents } from '../shared/clients'
 import { AgendaView, selectedAppointment } from './agenda/views'
 import {
+  AppointmentDeletion,
   AppointmentHistory,
   AppointmentRecord,
   ChangedElsewhere,
   SameStartWarning,
 } from './appointments/views'
 import { Clients } from './clients/Clients'
-import { ClientList, ClientRecord } from './clients/views'
+import { ClientDeletion, ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
+import { BackTitle } from './router'
 import { matchRoute } from './routes'
 
 const client = {
@@ -280,4 +283,87 @@ it('opens an appointment form beside the day it is booked from', () => {
   expect(markup).toContain('class="split open editing"')
   expect(markup).toMatch(/class="split-list agenda agenda-list".*class="split-detail"><form/)
   expect(markup).toContain('href="/appointments/new"')
+})
+
+const session: Appointment = {
+  id: 'example',
+  projectId: 'example',
+  clientId: 'example',
+  clientName: 'Cliente',
+  projectDescription: 'Golondrina',
+  startsAt: '2027-01-04T16:00:00.000Z',
+  priceCents: 8000,
+  status: 'pending',
+  notes: '',
+  version: 1,
+  coverImageId: null,
+}
+
+describe('deleting an appointment', () => {
+  it.each(['pending', 'confirmed', 'completed', 'cancelled'] as const)(
+    'is offered when it is %s',
+    (status) => {
+      const markup = renderToStaticMarkup(
+        <AppointmentRecord appointment={{ ...session, status }} onDelete={() => {}} />,
+      )
+      expect(markup).toContain('Borrar cita')
+    },
+  )
+
+  it('says what is removed, what stays and that cancelling keeps it', () => {
+    const markup = renderToStaticMarkup(<AppointmentDeletion appointment={session} />)
+    expect(markup).toContain('para siempre la cita de Cliente')
+    expect(markup).toContain('con sus notas y su precio')
+    expect(markup).toContain('El cliente, el tatuaje y las fotos de la sesión se mantienen')
+    expect(markup).toContain('cancélala')
+  })
+
+  it('does not suggest cancelling one that already is', () => {
+    const markup = renderToStaticMarkup(
+      <AppointmentDeletion appointment={{ ...session, status: 'cancelled' }} />,
+    )
+    expect(markup).not.toContain('cancélala')
+  })
+
+  it('says it was not deleted when it changed on another device', () => {
+    const markup = renderToStaticMarkup(<ChangedElsewhere appointment={session} deleting />)
+    expect(markup).toContain('No se ha borrado')
+    expect(markup).not.toContain('no se han guardado')
+  })
+})
+
+describe('deleting a client', () => {
+  it.each([false, true])('is offered when archived is %s', (archived) => {
+    const markup = renderToStaticMarkup(
+      <ClientRecord client={{ ...client, archived }} onArchive={() => {}} onDelete={() => {}} />,
+    )
+    expect(markup).toContain('Borrar cliente')
+  })
+
+  const summary = (contents: ClientContents, archived = false) =>
+    renderToStaticMarkup(<ClientDeletion client={{ ...client, archived }} contents={contents} />)
+
+  it('says what is removed and that archiving keeps it', () => {
+    const markup = summary({ tattoos: 2, appointments: 3, images: 5 })
+    expect(markup).toContain('para siempre a Cliente')
+    for (const item of ['2 tatuajes', '3 citas', '5 imágenes']) expect(markup).toContain(item)
+    expect(markup).toContain('No se puede deshacer')
+    expect(markup).toContain('archívalo')
+  })
+
+  it('counts one of each in singular', () => {
+    const markup = summary({ tattoos: 1, appointments: 1, images: 1 })
+    for (const item of ['1 tatuaje<', '1 cita<', '1 imagen<']) expect(markup).toContain(item)
+  })
+
+  it('does not suggest archiving one that already is', () => {
+    expect(summary({ tattoos: 0, appointments: 0, images: 0 }, true)).not.toContain('archívalo')
+  })
+})
+
+it('puts the way back beside the title, named for who cannot see the arrow', () => {
+  const markup = renderToStaticMarkup(<BackTitle fallback="/clients">Nuevo cliente</BackTitle>)
+
+  expect(markup).toMatch(/^<div class="title-row"><a [^>]*aria-label="Volver"/)
+  expect(markup).toContain('<h1>Nuevo cliente</h1></div>')
 })

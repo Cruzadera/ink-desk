@@ -91,5 +91,23 @@ export async function changeAppointment(id: string, change: Change): Promise<Cha
   }
 }
 
+export type DeleteResult =
+  { kind: 'deleted' } | { kind: 'changed'; appointment: Appointment } | { kind: Failure }
+
+/** Deletes an appointment for good, only if it is still at the version it was opened with. */
+export async function deleteAppointment(id: string, version: number): Promise<DeleteResult> {
+  try {
+    const path = `/appointments/${encodeURIComponent(id)}?version=${version}`
+    const response = await request(path, 'DELETE')
+    if (response.status === 409) {
+      const { appointment } = (await response.json()) as { appointment: Appointment }
+      return { kind: 'changed', appointment }
+    }
+    return response.ok ? { kind: 'deleted' } : { kind: failure(response) }
+  } catch {
+    return { kind: 'error' }
+  }
+}
+
 export const listClientAppointments = (clientId: string, signal?: AbortSignal) =>
   load<Appointment[]>(`/appointments?clientId=${encodeURIComponent(clientId)}`, signal)

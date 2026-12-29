@@ -1,4 +1,4 @@
--- Studio clients (APP-06). Clients are archived, never deleted, so their history stays.
+-- Studio clients (APP-06). Archiving keeps their history, deleting removes it.
 -- Phones are not unique: a shared number is warned about and allowed.
 CREATE TABLE clients (
   id TEXT PRIMARY KEY,

@@ -4,7 +4,7 @@ import { isDate, monthGrid, studioDate, weekOf } from '../../shared/appointments
 import { getAppointment, listAppointments } from '../appointments/api'
 import { AppointmentDetail } from '../appointments/Appointments'
 import { APPOINTMENT_FAILURES } from '../appointments/views'
-import { BackLink } from '../router'
+import { BackLink, navigate } from '../router'
 import { useClosedForms, useLoaded } from '../useLoaded'
 import { AgendaView, onDay, selectedAppointment, type View } from './views'
 
@@ -81,14 +81,20 @@ export function Agenda({ view = 'day', date, appointmentId, form }: Props) {
       <div className="agenda-list">{list}</div>
       {selected && (
         <div className="agenda-detail">
-          {appointmentId && <BackLink fallback={`/days/${day}`} />}
           <AppointmentDetail
+            back={appointmentId && <BackLink fallback={`/days/${day}`} />}
             key={selected}
             id={selected}
             onChanged={(changed) =>
               appointments &&
               setList(appointments.map((item) => (item.id === changed.id ? changed : item)))
             }
+            onDeleted={(deleted) => {
+              if (appointments) setList(appointments.filter((item) => item.id !== deleted.id))
+              setKept(undefined)
+              // Its own screen is gone with it: its day takes that place.
+              if (appointmentId) navigate(`/days/${day}`, true)
+            }}
           />
         </div>
       )}

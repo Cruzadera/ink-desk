@@ -1,7 +1,7 @@
 # Computer layout (issue #49)
 
 Branch `feature/49-inkdesk-design-a-real-computer-layout`. Delivery `ask-on-risk`. Tests: `npm run check` (vitest).
-Status: implemented and verified; delivery pending the owner.
+Status: implemented and verified; delivery authorized (L7).
 
 ## Specs
 
@@ -58,3 +58,7 @@ Risk: items 3 (shared screen containers) and 6 (no test catches a layout regress
 - 2026-12-29: independent verifier on 7bc0ca6..3fd9ceb (and the log commit): three blockers. The month hid appointments on short windows; the client gallery showed no keyboard focus; form fields were cut off at 1024 to 1100 pixels. S3 to S6 met.
 - 2026-12-29: fixed in cafb1ca, with two minor findings: the list bar stayed after a click, and two chart amounts overlapped (RED then GREEN). Writer recheck in the browser: no hidden appointment from 1024x768 to 2560x1440 (the page scrolls when the weeks do not fit), one form column below about 1180 pixels, focus ring inside the card. `npm run check` passed, 352 tests. The verifier did not run again.
 - 2026-12-29: minor findings left as they are: earnings totals grow with the root font at 2560 (38.8px, as approved); an empty day stretches its week strip; forms leave room on the right at 2560 (capped at 56rem); after an edit conflict the day list keeps the old time until the form closes; editing a tattoo marks no client; leaving a booking form through its day list drops what was typed; the last client opened by link is below the fold of the list.
+- L7 (2026-12-29): "Push, PR y merge"
+- 2026-12-29: main had moved (issues #47 and #48). Merged it in; kept its title-row way back, deletion and phone validation inside this layout. One crossing fixed: in the two-column client form the phone error now stays under the phone.
+- 2026-12-29: after the merge, against the new main with the same data: phone and tablet 50 of 51 captures equal (3% colour tolerance); the other differs in a 1px anti-aliased column with identical element widths. Computer at 1366, 1920 and 2560 without sideways scroll; deleting an appointment and a client from the computer layout updated the lists.
+

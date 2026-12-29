@@ -169,6 +169,11 @@ images.put('/:id/:variant', async (c) => {
   await c.env.FILES.put(fileKey(row.id, variant), body, {
     onlyIf: new Headers({ 'If-None-Match': '*' }),
   })
+  // The image may have been deleted with its client while the file was arriving.
+  if (!(await findImage(c.env, row.id))) {
+    await c.env.FILES.delete([fileKey(row.id, variant)])
+    return c.json({ error: 'not_found' }, 404)
+  }
   return c.body(null, 204)
 })
 

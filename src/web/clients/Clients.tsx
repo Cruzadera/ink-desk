@@ -1,16 +1,24 @@
 // Containers of the client screens: they load and save, the views only show.
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Client, ListedClient } from '../../shared/clients'
+import type { Client, ClientContents, ListedClient } from '../../shared/clients'
 import { listClientAppointments } from '../appointments/api'
 import { AppointmentHistory, APPOINTMENT_FAILURES } from '../appointments/views'
 import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
-import { BackLink, Link } from '../router'
+import { BackLink, BackTitle, Link, navigate } from '../router'
+import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { Icon } from '../ui/Icon'
 import { useClosedForms, useLoaded } from '../useLoaded'
-import { getClient, searchClients, setArchived, type Loaded } from './api'
+import {
+  deleteClient,
+  getClient,
+  getClientContents,
+  searchClients,
+  setArchived,
+  type Loaded,
+} from './api'
 import { ClientForm } from './ClientForm'
-import { ClientList, ClientRecord, FAILURES } from './views'
+import { ClientDeletion, ClientList, ClientRecord, DELETION_FAILURES, FAILURES } from './views'
 
 function ClientSearch({ selected, revision }: { selected?: string; revision: number }) {
   const [query, setQuery] = useState('')
@@ -90,8 +98,7 @@ export function Clients({ id, form }: ClientsProps) {
 export function NewClient() {
   return (
     <>
-      <BackLink fallback="/clients" />
-      <h1>Nuevo cliente</h1>
+      <BackTitle fallback="/clients">Nuevo cliente</BackTitle>
       <ClientForm />
     </>
   )
@@ -138,10 +145,45 @@ function ClientHistory({ clientId }: { clientId: string }) {
   )
 }
 
+/** Asked before deleting: what would be removed, once counted, and how the deletion goes. */
+interface Deletion {
+  contents?: ClientContents
+  error?: string
+  busy?: boolean
+}
+
 function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [result, setResult] = useClient(id)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
+  const [deletion, setDeletion] = useState<Deletion | null>(null)
+
+  async function askToDelete() {
+    setDeletion({})
+    const counted = await getClientContents(id)
+    // It may have been dismissed meanwhile.
+    setDeletion(
+      (asked) =>
+        asked &&
+        (counted.kind === 'loaded'
+          ? { contents: counted.value }
+          : { error: FAILURES[counted.kind] }),
+    )
+  }
+
+  async function remove() {
+    setDeletion((asked) => ({ ...asked, error: undefined, busy: true }))
+    const result = await deleteClient(id)
+    if (result.kind !== 'deleted') {
+      return setDeletion((asked) => ({
+        ...asked,
+        error: DELETION_FAILURES[result.kind],
+        busy: false,
+      }))
+    }
+    onChanged()
+    navigate('/clients', true)
+  }
 
   async function archive(archived: boolean) {
     setBusy(true)
@@ -154,22 +196,41 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
     setFailed(saved.kind === 'saved' || saved.kind === 'duplicate' ? null : FAILURES[saved.kind])
   }
 
+  const back = <BackLink fallback="/clients" />
+
   return (
     <>
-      <BackLink fallback="/clients" />
       {result?.kind === 'loaded' ? (
         <ClientRecord
+          back={back}
           client={result.value}
           busy={busy}
           onArchive={(next) => void archive(next)}
+          onDelete={() => void askToDelete()}
           history={<ClientHistory clientId={id} />}
         >
           <ClientProjects clientId={id} />
         </ClientRecord>
       ) : (
-        <Pending result={result} />
+        <>
+          {back}
+          <Pending result={result} />
+        </>
       )}
       {failed && <p role="alert">{failed}</p>}
+      {deletion && result?.kind === 'loaded' && (
+        <ConfirmDelete
+          title="¿Borrar este cliente?"
+          confirm="Borrar cliente"
+          ready={deletion.contents !== undefined}
+          busy={deletion.busy}
+          error={deletion.error}
+          onConfirm={() => void remove()}
+          onCancel={() => setDeletion(null)}
+        >
+          <ClientDeletion client={result.value} contents={deletion.contents} />
+        </ConfirmDelete>
+      )}
     </>
   )
 }
@@ -178,8 +239,7 @@ export function EditClient({ id }: { id: string }) {
   const [result] = useClient(id)
   return (
     <>
-      <BackLink fallback={`/clients/${id}`} />
-      <h1>Editar cliente</h1>
+      <BackTitle fallback={`/clients/${id}`}>Editar cliente</BackTitle>
       {result?.kind === 'loaded' ? (
         <ClientForm client={result.value} />
       ) : (

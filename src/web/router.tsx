@@ -69,6 +69,7 @@ export function BackLink({ fallback }: { fallback: string }) {
     <a
       href={fallback}
       className="back"
+      aria-label="Volver"
       onClick={(event) => {
         if (!isPlainClick(event)) return
         event.preventDefault()
@@ -76,7 +77,16 @@ export function BackLink({ fallback }: { fallback: string }) {
       }}
     >
       <Icon name="back" />
-      <span>Volver</span>
     </a>
+  )
+}
+
+/** The title of a screen, with the way back beside it. */
+export function BackTitle({ fallback, children }: { fallback: string; children: ReactNode }) {
+  return (
+    <div className="title-row">
+      <BackLink fallback={fallback} />
+      <h1>{children}</h1>
+    </div>
   )
 }

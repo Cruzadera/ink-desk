@@ -28,11 +28,15 @@ export const tattooTitle = (appointment: Appointment) =>
 
 interface RecordProps {
   appointment: Appointment
+  /** The way back, shown beside the client's name. */
+  back?: ReactNode
   phone?: string
   /** The notes of the tattoo. */
   notes?: string
   /** Offers the status changes of the session. */
   onStatus?: (status: AppointmentStatus) => void
+  /** Offers deleting the session. */
+  onDelete?: () => void
   busy?: boolean
   /** The session notes. */
   children?: ReactNode
@@ -41,17 +45,22 @@ interface RecordProps {
 }
 
 export function AppointmentRecord(props: RecordProps) {
-  const { appointment, phone, notes, onStatus, busy, children, images } = props
+  const { appointment, back, phone, notes, onStatus, onDelete, busy, children, images } = props
   const whatsapp = phone ? whatsappUrl(phone) : null
   const open = appointment.status === 'pending' || appointment.status === 'confirmed'
   return (
     <>
       <div className="detail-data">
         <section className="card">
-          <h2>
-            <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
-          </h2>
-          <p className="muted">{tattooTitle(appointment)}</p>
+          <div className="title-row">
+            {back}
+            <div>
+              <h2>
+                <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
+              </h2>
+              <p className="muted">{tattooTitle(appointment)}</p>
+            </div>
+          </div>
           <dl className="details">
             <div>
               <dt>Fecha y hora</dt>
@@ -96,19 +105,36 @@ export function AppointmentRecord(props: RecordProps) {
                 WhatsApp
               </a>
             )}
-            {onStatus && open && (
+            {((onStatus && open) || onDelete) && (
               <details className="menu">
                 <summary className="button" aria-label="Más acciones">
                   <Icon name="more" />
                 </summary>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy}
-                  onClick={() => onStatus('cancelled')}
-                >
-                  Cancelar cita
-                </button>
+                <div className="menu-items">
+                  {onStatus && open && (
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={() => onStatus('cancelled')}
+                    >
+                      Cancelar cita
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={(event) => {
+                        event.currentTarget.closest('details')?.removeAttribute('open')
+                        onDelete()
+                      }}
+                    >
+                      Borrar cita
+                    </button>
+                  )}
+                </div>
               </details>
             )}
           </div>
@@ -185,17 +211,44 @@ export function AppointmentHistory({ appointments }: { appointments: Appointment
   )
 }
 
+/** What deleting a session removes and keeps. */
+export function AppointmentDeletion({ appointment }: { appointment: Appointment }) {
+  return (
+    <>
+      <p>
+        Se borrará para siempre la cita de {appointment.clientName} del{' '}
+        {formatStart(appointment.startsAt)}, con sus notas y su precio.
+      </p>
+      <p>El cliente, el tatuaje y las fotos de la sesión se mantienen.</p>
+      {appointment.status !== 'cancelled' && (
+        <p className="muted">Si no se va a hacer, cancélala: así se queda en el historial.</p>
+      )}
+    </>
+  )
+}
+
+interface ChangedProps {
+  appointment: Appointment
+  /** The refused change was deleting it. */
+  deleting?: boolean
+}
+
 /** A change was refused because the appointment is no longer the one it was made from. */
-export function ChangedElsewhere({ appointment }: { appointment: Appointment }) {
+export function ChangedElsewhere({ appointment, deleting }: ChangedProps) {
   return (
     <section role="alert">
       <h2>Esta cita ha cambiado en otro dispositivo</h2>
       <p>
-        Tus cambios no se han guardado. Ahora está así: {formatStart(appointment.startsAt)} ·{' '}
-        {formatPrice(appointment.priceCents)} · {APPOINTMENT_STATUS_LABELS[appointment.status]}.
+        {deleting ? 'No se ha borrado.' : 'Tus cambios no se han guardado.'} Ahora está así:{' '}
+        {formatStart(appointment.startsAt)} · {formatPrice(appointment.priceCents)} ·{' '}
+        {APPOINTMENT_STATUS_LABELS[appointment.status]}.
       </p>
       {appointment.notes && <p className="notes">Notas guardadas: {appointment.notes}</p>}
-      <p>Revísalo y vuelve a guardar si aún quieres cambiarlo.</p>
+      <p>
+        {deleting
+          ? 'Revísala y vuelve a borrarla si aún quieres.'
+          : 'Revísalo y vuelve a guardar si aún quieres cambiarlo.'}
+      </p>
     </section>
   )
 }
