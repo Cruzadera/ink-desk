@@ -18,3 +18,10 @@ export function useLoaded<T>(key: string, fetcher: (signal: AbortSignal) => Prom
     setAnswer((last) => (last?.key === key ? { key, result: { kind: 'loaded', value } } : last))
   return [answer?.key === key ? answer.result : null, set] as const
 }
+
+/** Goes up each time a form closes, so that what was beside it loads again. */
+export function useClosedForms(open: boolean) {
+  const [{ wasOpen, closed }, setState] = useState({ wasOpen: open, closed: 0 })
+  if (open !== wasOpen) setState({ wasOpen: open, closed: open ? closed : closed + 1 })
+  return closed
+}

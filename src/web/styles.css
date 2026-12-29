@@ -485,6 +485,11 @@ input {
   display: contents;
 }
 
+/* A form opened beside a list: its loading message keeps the screen's spacing. */
+.split.editing .split-detail > p {
+  margin: 0;
+}
+
 .agenda-list .page-head {
   justify-content: flex-start;
 }
@@ -1475,6 +1480,58 @@ label {
   /* Level with the list, below its title. */
   .split-detail {
     padding-top: 3.875rem;
+  }
+
+  /* A form keeps its way back, as its cancel, and takes the gold from the list. */
+  .split.editing .split-detail {
+    padding-top: 0;
+  }
+
+  .split.editing .split-detail .back {
+    display: inline-flex;
+  }
+
+  .split.editing .split-list .page-head .primary {
+    border-color: var(--control);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .split.editing .split-detail > * {
+    max-width: 56rem;
+  }
+
+  .split.editing .split-detail > .button {
+    align-self: flex-start;
+  }
+
+  .split.editing .card.form {
+    box-sizing: border-box;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 1.5rem;
+    padding: 2rem;
+  }
+
+  .split.editing .card.form > p,
+  .split.editing .card.form > section,
+  .split.editing .card.form > .field:has(textarea) {
+    grid-column: 1 / -1;
+  }
+
+  .split.editing .card.form > .button {
+    justify-self: start;
+  }
+
+  .split.editing .card.form > .button[type='submit'] {
+    grid-column: 1 / -1;
+    justify-self: end;
+    min-width: 16rem;
+  }
+
+  .split.editing .card.form .field select {
+    width: 100%;
   }
 
   .split-detail h1 {

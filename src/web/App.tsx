@@ -28,28 +28,28 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
     case 'appointment':
       return <Agenda appointmentId={id} />
     case 'edit-appointment':
-      return <EditAppointment key={id} id={id} />
-    // One element for both, so the list keeps its search while a client is opened.
+      return <Agenda appointmentId={id} form={<EditAppointment key={id} id={id} />} />
+    // One element for all of them, so the list keeps its search while clients and forms open.
     case 'client-search':
       return <Clients />
     case 'new-client':
-      return <NewClient />
+      return <Clients form={<NewClient />} />
     case 'client':
       return <Clients id={id} />
     case 'edit-client':
-      return <EditClient key={id} id={id} />
+      return <Clients id={id} form={<EditClient key={id} id={id} />} />
     case 'new-project':
-      return <NewProject key={id} clientId={id} />
+      return <Clients id={id} form={<NewProject key={id} clientId={id} />} />
     case 'project':
       return <ProjectPage key={id} id={id} />
     case 'edit-project':
-      return <EditProject key={id} id={id} />
+      return <Clients form={<EditProject key={id} id={id} />} />
     case 'new-appointment':
-      return <NewAppointment />
+      return <Agenda form={<NewAppointment />} />
     case 'client-appointment':
-      return <NewAppointment key={id} clientId={id} />
+      return <Agenda form={<NewAppointment key={id} clientId={id} />} />
     case 'project-appointment':
-      return <NewAppointment key={id} projectId={id} />
+      return <Agenda form={<NewAppointment key={id} projectId={id} />} />
     case 'earnings':
       return <Earnings />
     case 'calendar-import':

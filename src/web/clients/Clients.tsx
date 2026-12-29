@@ -1,5 +1,5 @@
 // Containers of the client screens: they load and save, the views only show.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Client, ListedClient } from '../../shared/clients'
 import { listClientAppointments } from '../appointments/api'
 import { AppointmentHistory, APPOINTMENT_FAILURES } from '../appointments/views'
@@ -7,7 +7,7 @@ import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
 import { BackLink, Link } from '../router'
 import { Icon } from '../ui/Icon'
-import { useLoaded } from '../useLoaded'
+import { useClosedForms, useLoaded } from '../useLoaded'
 import { getClient, searchClients, setArchived, type Loaded } from './api'
 import { ClientForm } from './ClientForm'
 import { ClientList, ClientRecord, FAILURES } from './views'
@@ -58,21 +58,30 @@ function ClientSearch({ selected, revision }: { selected?: string; revision: num
   )
 }
 
-/** The list and the open client. A computer shows both; smaller screens, one of them. */
-export function Clients({ id }: { id?: string }) {
+interface ClientsProps {
+  /** The client the list marks. */
+  id?: string
+  /** A form opened beside the list, in place of the client's record. */
+  form?: ReactNode
+}
+
+/** The list and what is open. A computer shows both; smaller screens, one of them. */
+export function Clients({ id, form }: ClientsProps) {
   // Bumped when the open client changes, so the list beside it loads again.
   const [revision, setRevision] = useState(0)
+  const closed = useClosedForms(Boolean(form))
   return (
-    <div className={id ? 'split open' : 'split'}>
+    <div className={form ? 'split open editing' : id ? 'split open' : 'split'}>
       <div className="split-list">
-        <ClientSearch selected={id} revision={revision} />
+        <ClientSearch selected={id} revision={revision + closed} />
       </div>
       <div className="split-detail">
-        {id ? (
-          <ClientPage key={id} id={id} onChanged={() => setRevision((value) => value + 1)} />
-        ) : (
-          <p className="card muted">Elige un cliente para ver su ficha.</p>
-        )}
+        {form ??
+          (id ? (
+            <ClientPage key={id} id={id} onChanged={() => setRevision((value) => value + 1)} />
+          ) : (
+            <p className="card muted">Elige un cliente para ver su ficha.</p>
+          ))}
       </div>
     </div>
   )

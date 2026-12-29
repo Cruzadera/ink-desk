@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Appointment } from '../shared/appointments'
+import { Agenda } from './agenda/Agenda'
 import { AgendaView, selectedAppointment } from './agenda/views'
 import {
   AppointmentHistory,
@@ -8,6 +9,7 @@ import {
   ChangedElsewhere,
   SameStartWarning,
 } from './appointments/views'
+import { Clients } from './clients/Clients'
 import { ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
@@ -261,4 +263,21 @@ it('keeps the open appointment when it is cancelled or moved away', () => {
   expect(selectedAppointment([cancelled, other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([cancelled, other])).toBe('other')
+})
+
+const form = <form aria-label="Formulario" />
+
+it('opens a client form beside the client list, in place of the record', () => {
+  const markup = renderToStaticMarkup(<Clients id="client-1" form={form} />)
+
+  expect(markup).toContain('class="split open editing"')
+  expect(markup).toMatch(/class="split-list".*Nuevo cliente.*class="split-detail"><form/)
+})
+
+it('opens an appointment form beside the day it is booked from', () => {
+  const markup = renderToStaticMarkup(<Agenda form={form} />)
+
+  expect(markup).toContain('class="split open editing"')
+  expect(markup).toMatch(/class="split-list agenda agenda-list".*class="split-detail"><form/)
+  expect(markup).toContain('href="/appointments/new"')
 })
