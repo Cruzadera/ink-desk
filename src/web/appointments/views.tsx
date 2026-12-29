@@ -34,89 +34,94 @@ interface RecordProps {
   /** Offers the status changes of the session. */
   onStatus?: (status: AppointmentStatus) => void
   busy?: boolean
-  /** The session notes and photos, then the final design and the references. */
+  /** The session notes. */
   children?: ReactNode
+  /** The session photos, then the final design and the references. */
+  images?: ReactNode
 }
 
 export function AppointmentRecord(props: RecordProps) {
-  const { appointment, phone, notes, onStatus, busy, children } = props
+  const { appointment, phone, notes, onStatus, busy, children, images } = props
   const whatsapp = phone ? whatsappUrl(phone) : null
   const open = appointment.status === 'pending' || appointment.status === 'confirmed'
   return (
     <>
-      <section className="card">
-        <h2>
-          <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
-        </h2>
-        <p className="muted">{tattooTitle(appointment)}</p>
-        <dl className="details">
-          <div>
-            <dt>Fecha y hora</dt>
-            <dd>{formatStart(appointment.startsAt)}</dd>
-          </div>
-          {appointment.priceCents !== null && (
+      <div className="detail-data">
+        <section className="card">
+          <h2>
+            <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
+          </h2>
+          <p className="muted">{tattooTitle(appointment)}</p>
+          <dl className="details">
             <div>
-              <dt>Precio</dt>
-              <dd>{formatPrice(appointment.priceCents)}</dd>
+              <dt>Fecha y hora</dt>
+              <dd>{formatStart(appointment.startsAt)}</dd>
             </div>
-          )}
-          <div>
-            <dt>Estado</dt>
-            <dd>
-              <span className={`status ${appointment.status}`}>
-                {APPOINTMENT_STATUS_LABELS[appointment.status]}
-              </span>
-            </dd>
-          </div>
-        </dl>
-        <div className="actions">
-          {onStatus && open && (
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => onStatus('completed')}
-            >
-              Marcar como realizada
-            </button>
-          )}
-          <Link to={`/appointments/${appointment.id}/edit`} className="button">
-            <Icon name="edit" />
-            Editar
-          </Link>
-          <Link to={`/projects/${appointment.projectId}`} className="button">
-            Ver tatuaje
-          </Link>
-          {whatsapp && (
-            <a href={whatsapp} className="button" target="_blank" rel="noopener noreferrer">
-              <Icon name="chat" />
-              WhatsApp
-            </a>
-          )}
-          {onStatus && open && (
-            <details className="menu">
-              <summary className="button" aria-label="Más acciones">
-                <Icon name="more" />
-              </summary>
+            {appointment.priceCents !== null && (
+              <div>
+                <dt>Precio</dt>
+                <dd>{formatPrice(appointment.priceCents)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Estado</dt>
+              <dd>
+                <span className={`status ${appointment.status}`}>
+                  {APPOINTMENT_STATUS_LABELS[appointment.status]}
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <div className="actions">
+            {onStatus && open && (
               <button
                 type="button"
                 className="button"
                 disabled={busy}
-                onClick={() => onStatus('cancelled')}
+                onClick={() => onStatus('completed')}
               >
-                Cancelar cita
+                Marcar como realizada
               </button>
-            </details>
-          )}
-        </div>
-      </section>
-      {notes && (
-        <section className="card">
-          <h2>Notas del tatuaje</h2>
-          <p className="notes">{notes}</p>
+            )}
+            <Link to={`/appointments/${appointment.id}/edit`} className="button">
+              <Icon name="edit" />
+              Editar
+            </Link>
+            <Link to={`/projects/${appointment.projectId}`} className="button">
+              Ver tatuaje
+            </Link>
+            {whatsapp && (
+              <a href={whatsapp} className="button" target="_blank" rel="noopener noreferrer">
+                <Icon name="chat" />
+                WhatsApp
+              </a>
+            )}
+            {onStatus && open && (
+              <details className="menu">
+                <summary className="button" aria-label="Más acciones">
+                  <Icon name="more" />
+                </summary>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  onClick={() => onStatus('cancelled')}
+                >
+                  Cancelar cita
+                </button>
+              </details>
+            )}
+          </div>
         </section>
-      )}
-      {children}
+        {notes && (
+          <section className="card">
+            <h2>Notas del tatuaje</h2>
+            <p className="notes">{notes}</p>
+          </section>
+        )}
+        {children}
+      </div>
+      <div className="detail-images">{images}</div>
     </>
   )
 }

@@ -112,6 +112,16 @@ function Session({ appointment, onCurrent }: SessionProps) {
       notes={project?.kind === 'loaded' ? project.value.notes : undefined}
       onStatus={(status) => void change({ status })}
       busy={saving}
+      images={
+        <>
+          <Images projectId={projectId} appointmentId={id} />
+          {project?.kind === 'loaded' ? (
+            <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
+          ) : (
+            <Pending result={project} />
+          )}
+        </>
+      }
     >
       {conflict && <ChangedElsewhere appointment={appointment} />}
       {error && <p role="alert">{error}</p>}
@@ -137,12 +147,6 @@ function Session({ appointment, onCurrent }: SessionProps) {
           </button>
         </div>
       </form>
-      <Images projectId={projectId} appointmentId={id} />
-      {project?.kind === 'loaded' ? (
-        <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
-      ) : (
-        <Pending result={project} />
-      )}
     </AppointmentRecord>
   )
 }
