@@ -128,10 +128,40 @@ describe('earnings', () => {
     expect(await earnings('month', '2027-03-15')).toMatchObject({ totalCents: 110 })
   })
 
+  it('adds up a studio year, month by month', async () => {
+    await add('2027-01-05T10:00:00Z', 12_000)
+    await add('2027-01-20T10:00:00Z', 8_050)
+    await add('2027-03-02T10:00:00Z', 30_000)
+    await add('2027-12-15T10:00:00Z', null)
+    await add('2027-03-03T10:00:00Z', 5_000, 'cancelled')
+
+    expect(await (await get('period=year&date=2027-06-01')).json()).toEqual({
+      totalCents: 50_050,
+      completed: 4,
+      unpriced: 1,
+      months: [20_050, 0, 30_000, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    })
+  })
+
+  it('starts the year and its months at midnight in Madrid', async () => {
+    await add('2026-12-31T23:59:00+01:00', 1)
+    await add('2027-01-01T00:00:00+01:00', 10)
+    await add('2027-03-31T23:59:00+02:00', 100)
+    await add('2027-04-01T00:00:00+02:00', 1_000)
+    await add('2027-12-31T23:59:00+01:00', 10_000)
+    await add('2028-01-01T00:00:00+01:00', 100_000)
+
+    expect(await (await get('period=year&date=2027-06-01')).json()).toMatchObject({
+      totalCents: 11_110,
+      months: [10, 0, 100, 1_000, 0, 0, 0, 0, 0, 0, 0, 10_000],
+    })
+  })
+
   it.each([
     '',
     'date=2027-01-05',
-    'period=year&date=2027-01-05',
+    'period=decade&date=2027-01-05',
+    'period=year',
     'period=week',
     'period=week&date=2027-02-30',
   ])('refuses the query "%s"', async (query) => {

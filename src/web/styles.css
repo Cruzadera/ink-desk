@@ -498,6 +498,17 @@ input {
   display: none;
 }
 
+/* The open appointment's data and its designs: only a wide computer sets them apart. */
+.detail-data,
+.detail-images {
+  display: contents;
+}
+
+/* A form opened beside a list: its loading message keeps the screen's spacing. */
+.split.editing .split-detail > p {
+  margin: 0;
+}
+
 .agenda-list .page-head {
   justify-content: flex-start;
 }
@@ -1404,27 +1415,83 @@ label {
     background: rgb(255 255 255 / 12%);
   }
 
-  main {
-    max-width: 64rem;
+  /* A step larger on big monitors, so the content keeps its proportion. */
+  :root {
+    font-size: clamp(100%, 0.5rem + 0.4vw, 118.75%);
+  }
+
+  /* Every screen takes the window. */
+  main,
+  main[data-screen] {
+    max-width: none;
     padding: 2rem 2.25rem;
   }
 
-  main[data-screen='client'],
-  main[data-screen='client-search'] {
-    max-width: 82rem;
+  main > .button {
+    align-self: flex-start;
   }
 
   h1 {
     font-size: 2.125rem;
   }
 
-  .split {
-    grid-template-columns: minmax(19rem, 2fr) minmax(0, 3fr);
+  /* The clients are a gallery until one is open, and then the list beside it. */
+  .split.open {
+    grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
   }
 
-  .split:not(.open) .split-detail,
   .split.open .split-list {
     display: flex;
+  }
+
+  .split:not(.open) .card.flush {
+    overflow: visible;
+    background: none;
+  }
+
+  .split:not(.open) .card.flush > p {
+    padding-inline: 0;
+  }
+
+  .split:not(.open) .field.search {
+    max-width: 36rem;
+    padding: 0 0 1rem;
+  }
+
+  .split:not(.open) .card.flush .rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1rem;
+    border: 0;
+  }
+
+  .split:not(.open) .card.flush .rows li {
+    overflow: hidden;
+    border: 0;
+    border-radius: 1.125rem;
+    background: var(--surface);
+  }
+
+  .split:not(.open) .rows a {
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0.75rem;
+  }
+
+  .split:not(.open) .rows a:focus-visible {
+    outline-offset: -0.25rem;
+  }
+
+  .split:not(.open) .rows .thumb {
+    width: 100%;
+    font-size: 2rem;
+  }
+
+  .split.open .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   }
 
   /* The list is already there: no way back is needed, and its action keeps the gold. */
@@ -1444,6 +1511,105 @@ label {
     padding-top: 3.875rem;
   }
 
+  /* A form keeps its way back, as its cancel, and takes the gold from the list. */
+  .split.editing .split-detail {
+    padding-top: 0;
+  }
+
+  .split.editing .split-detail .back {
+    display: inline-flex;
+  }
+
+  .split.editing .split-list .page-head .primary {
+    border-color: var(--control);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .split.editing .split-detail > * {
+    max-width: 56rem;
+  }
+
+  .split.editing .split-detail > .button {
+    align-self: flex-start;
+  }
+
+  .split.editing .card.form {
+    box-sizing: border-box;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(14rem, calc(50% - 0.75rem))), 1fr)
+    );
+    align-content: start;
+    column-gap: 1.5rem;
+    padding: 2rem;
+  }
+
+  .split.editing .card.form > p,
+  .split.editing .card.form > section,
+  .split.editing .card.form > .field:has(textarea) {
+    grid-column: 1 / -1;
+  }
+
+  /* The phone is the last column, and its error stays under it. */
+  .split.editing .card.form > p.field-error {
+    grid-column: -2 / -1;
+  }
+
+  .split.editing .card.form > .button {
+    justify-self: start;
+  }
+
+  .split.editing .card.form > .button[type='submit'] {
+    grid-column: 1 / -1;
+    justify-self: end;
+    min-width: min(16rem, 100%);
+  }
+
+  .split.editing .card.form .field select {
+    width: 100%;
+  }
+
+  /* A client list scrolls on its own, under its search, so that it never scrolls the window.
+     The bar shows only while the list is in use. */
+  .split-list:not(.agenda-list) {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100dvh - 4rem);
+  }
+
+  .split-list:not(.agenda-list) > .card.flush,
+  .split.editing .split-detail > .card.flush {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Booking from the agenda, the list of clients to choose from. */
+  .split.editing .split-detail > .card.flush {
+    max-height: calc(100dvh - 15rem);
+  }
+
+  .split-list:not(.agenda-list) > .card.flush > .rows,
+  .split.editing .split-detail > .card.flush > .rows {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
+  }
+
+  .split-list:not(.agenda-list) > .card.flush > .rows:is(:hover, :has(:focus-visible)),
+  .split.editing .split-detail > .card.flush > .rows:is(:hover, :has(:focus-visible)) {
+    scrollbar-color: var(--control) transparent;
+  }
+
+  /* The gallery keeps the height of its cards. */
+  .split:not(.open) .card.flush .rows {
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+
   .split-detail h1 {
     font-size: 1.625rem;
   }
@@ -1458,6 +1624,136 @@ label {
 
   .gallery {
     grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  }
+
+  /* Agenda: the day beside its open appointment; the week and the month to the bottom. */
+  .agenda.day-view {
+    grid-template-columns: minmax(26rem, 2fr) minmax(0, 3fr);
+  }
+
+  .agenda.day-view:has(.agenda-list > p.card) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-detail .hero img {
+    max-height: 24rem;
+    object-fit: contain;
+    background: var(--bg);
+  }
+
+  .agenda-detail .gallery,
+  .record .gallery {
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
+
+  .week-list {
+    min-height: calc(100dvh - 13rem);
+  }
+
+  .week-list .thumb {
+    display: flex;
+    width: 100%;
+    height: 5.5rem;
+    aspect-ratio: auto;
+  }
+
+  .card.month {
+    display: flex;
+    flex-direction: column;
+    min-height: max(34rem, calc(100dvh - 13rem));
+  }
+
+  /* The weeks share the spare height; a full day makes its week taller, never hidden. */
+  .month ul {
+    flex: 1;
+    grid-auto-rows: auto;
+  }
+
+  .month-items {
+    font-size: 0.875rem;
+  }
+
+  .record .hero img {
+    max-height: calc(100dvh - 13rem);
+    object-fit: contain;
+    background: var(--bg);
+  }
+
+  /* Settings two by two. */
+  main[data-screen='settings'] > * {
+    box-sizing: border-box;
+    align-self: center;
+    width: min(100%, 72rem);
+  }
+
+  .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    max-width: none;
+  }
+
+  .settings .card {
+    padding: 2rem;
+  }
+}
+
+/* A third column, once a computer has room for it. */
+@media (min-width: 100rem) and (hover: hover) and (pointer: fine) {
+  .agenda.day-view {
+    grid-template-columns: minmax(24rem, 30rem) minmax(0, 1fr);
+  }
+
+  .agenda.day-view .agenda-detail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .detail-data,
+  .detail-images {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  /* Client record: its tattoos and its appointments side by side. */
+  .split.open .split-detail > article.card {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
+    align-content: start;
+    column-gap: 2rem;
+  }
+
+  .split-detail > article.card > * {
+    grid-column: 1 / -1;
+  }
+
+  .split-detail > article.card > .section {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .split-detail > article.card > .section ~ .section {
+    grid-column: 2;
+  }
+
+  /* Tattoo record: the final design, the other images, and the data. */
+  .record {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(18rem, 3fr);
+    grid-template-rows: none;
+  }
+
+  .record > .hero {
+    grid-area: auto / 1;
+  }
+
+  .record > .attachments {
+    grid-area: auto / 2;
+  }
+
+  .record > .record-side {
+    grid-area: auto / 3;
   }
 }
 
@@ -1487,4 +1783,169 @@ label {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 0.75rem;
+}
+
+/* Earnings on a computer: the week and the month stacked, and the year beside them. */
+.card.year {
+  display: none;
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  main[data-screen='earnings'] > * {
+    box-sizing: border-box;
+    align-self: center;
+    width: min(100%, 104rem);
+  }
+
+  .earnings {
+    grid-template-columns: minmax(19rem, 1fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    max-width: none;
+    height: clamp(34rem, calc(100dvh - 11rem), 58rem);
+  }
+
+  .earnings > .period {
+    grid-column: 1;
+  }
+
+  .card.year {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .earnings > .year {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .year .toolbar {
+    margin-top: 1rem;
+  }
+
+  /* One bar a month, in ink: gold is kept for actions and the current place. */
+  .chart {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 12rem;
+    margin-top: 2rem;
+    font-size: 0.8125rem;
+  }
+
+  .chart-lines {
+    position: absolute;
+    inset: 0 0 1.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .chart-lines span {
+    position: relative;
+    height: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .chart-lines em {
+    position: absolute;
+    top: -1.2rem;
+    left: 0;
+    color: var(--muted);
+    font-style: normal;
+  }
+
+  .chart ol {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: 0 0 0 4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chart li {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    text-align: center;
+  }
+
+  .chart-column {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .chart i {
+    position: relative;
+    width: min(1.5rem, 60%);
+    border-radius: 4px 4px 0 0;
+    background: var(--ink);
+  }
+
+  .chart b {
+    position: absolute;
+    bottom: calc(100% + 0.25rem);
+    left: 50%;
+    z-index: 1;
+    visibility: hidden;
+    transform: translateX(-50%);
+    padding: 0 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--surface);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .chart b.shown,
+  .chart li:hover b,
+  .chart li:focus-visible b {
+    visibility: visible;
+  }
+
+  .chart li:hover b,
+  .chart li:focus-visible b {
+    z-index: 2;
+  }
+
+  .chart-month {
+    height: 1.75rem;
+    color: var(--muted);
+    line-height: 1.75rem;
+  }
+
+  .chart li[aria-current] .chart-month {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+/* Calendar import on a computer: centred until there are entries, which then go in columns. */
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  main[data-screen='calendar-import']:not(:has(.import-rows)) > * {
+    box-sizing: border-box;
+    align-self: center;
+    width: min(100%, 60rem);
+  }
+
+  main[data-screen='calendar-import']:not(:has(.import-rows)) > .back {
+    align-self: flex-start;
+    width: auto;
+    margin-left: max(0px, calc(50% - 30rem));
+  }
+
+  .import-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));
+  }
+
+  /* Side by side, every entry draws its own line, so the rows of the grid stay even. */
+  .import-rows li {
+    margin-top: -1px;
+    border-top: 1px solid var(--line);
+  }
 }

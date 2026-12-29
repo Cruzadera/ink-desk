@@ -148,6 +148,16 @@ function Session({ appointment, onCurrent, onDeleted, back }: SessionProps) {
       onStatus={(status) => void change({ status })}
       onDelete={() => setDeletion({ error: null })}
       busy={saving}
+      images={
+        <>
+          <Images projectId={projectId} appointmentId={id} />
+          {project?.kind === 'loaded' ? (
+            <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
+          ) : (
+            <Pending result={project} />
+          )}
+        </>
+      }
     >
       {deletion && (
         <ConfirmDelete
@@ -187,12 +197,6 @@ function Session({ appointment, onCurrent, onDeleted, back }: SessionProps) {
           </button>
         </div>
       </form>
-      <Images projectId={projectId} appointmentId={id} />
-      {project?.kind === 'loaded' ? (
-        <Images projectId={projectId} finalImageId={project.value.finalImageId} readOnly />
-      ) : (
-        <Pending result={project} />
-      )}
     </AppointmentRecord>
   )
 }
