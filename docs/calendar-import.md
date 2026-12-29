@@ -1,0 +1,40 @@
+# Import from Google Calendar (issue #22)
+
+A one-off import of the appointments already noted in Google Calendar. It does not synchronize, and nothing is
+connected to the Google account.
+
+## Steps
+
+1. In Google Calendar on a computer: Settings, **Import and export**, **Export**. It downloads a `.zip`; extract
+   the `.ics` file of the calendar that holds the appointments.
+2. In InkDesk: **Ajustes**, **Importar citas**, and choose the file. It is read on the device.
+3. Review the list, correct names, phones and descriptions, and tap **Importar**.
+
+Delete the file afterwards: it holds personal data. Never add a real export to the repository.
+
+## How an entry is read
+
+**Not confirmed with real entries**: this format is assumed. Check it against a real export before the pilot.
+
+| Field              | Read from                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Client name        | The title, up to the phone or the first `,` `;` `:` `(` `/` `\|` or spaced dash             |
+| Phone              | Title, description or location. With two different numbers none is taken                   |
+| Date and start time | The event start, shown in `Europe/Madrid`. The end is ignored                              |
+| Tattoo description | The rest of the title and the description                                                  |
+
+For example, `Lucía Ficticia 600 112 233` as title and `Golondrina en el antebrazo` as description. A file
+with fictitious entries to try is in [examples/calendar.ics](examples/calendar.ics).
+
+## What is saved
+
+- Entries without a name or a phone are listed; they can be completed in the preview.
+- Recurring, all-day and cancelled events are listed and not imported.
+- An entry that starts when another one does, or whose phone belongs to a client with another name, is left
+  unticked.
+- The same phone and name is the same client. Entries of a client with the same description are sessions of one
+  tattoo; without a description each one gets a blank tattoo.
+- Appointments are saved as pending and without price, past ones too.
+- Importing the same file again adds nothing: each appointment's id comes from its event.
+
+If the connection is lost, the import stops; tapping **Importar** again continues it.

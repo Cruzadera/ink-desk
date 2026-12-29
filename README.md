@@ -41,6 +41,11 @@ npm run preview
 data and images always come from the server, and nothing can be saved without a connection. A new version waits
 until **Actualizar** is tapped; the app looks for one each time it returns to the front.
 
+## Import from Google Calendar
+
+**Ajustes**, **Importar citas** brings in, once, the appointments of a calendar export (`.ics`): see
+[docs/calendar-import.md](docs/calendar-import.md).
+
 ## Checks
 
 `npm run check` runs types, lint and formatting, tests, and the build. GitHub Actions runs the same steps on pull

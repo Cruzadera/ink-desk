@@ -1,0 +1,104 @@
+import { formatStart, studioDate, toStartsAt } from '../../shared/appointments'
+import type { Skipped } from '../../shared/calendar'
+import { isTicked, type Draft, type State } from './plan'
+
+const SKIPPED: Record<Skipped, string> = {
+  cancelled: 'Cancelada en el calendario.',
+  recurring: 'Es un evento que se repite: añade sus citas a mano.',
+  'all-day': 'No tiene hora: añádela a mano.',
+  'bad-time': 'No se puede leer su fecha u hora: añádela a mano.',
+}
+
+const MISSING = { name: 'el nombre', phone: 'un teléfono válido' }
+
+const when = ({ date, time }: Draft) => {
+  const startsAt = time ? toStartsAt(date, time) : null
+  if (startsAt) return formatStart(startsAt)
+  // Noon of a date is that same date in the studio.
+  const day = toStartsAt(date, '12:00')
+  return day ? studioDate(day).split('-').reverse().join('/') : 'Sin fecha'
+}
+
+export const appointmentCount = (count: number) => `${count} ${count === 1 ? 'cita' : 'citas'}`
+
+interface PreviewProps {
+  drafts: Draft[]
+  states: State[]
+  /** The positions of the drafts, in the order they are shown. */
+  order: number[]
+  choices: Record<string, boolean>
+  busy?: boolean
+  onEdit: (id: string, change: Partial<Draft>) => void
+  onTick: (id: string, ticked: boolean) => void
+}
+
+export function ImportPreview(props: PreviewProps) {
+  const { drafts, states, order, choices, busy, onEdit, onTick } = props
+  return (
+    <ul className="rows import-rows">
+      {order.map((index) => {
+        const draft = drafts[index]!
+        const state = states[index]!
+        const title = when(draft)
+
+        if (state.kind === 'imported' || state.kind === 'skipped') {
+          return (
+            <li key={draft.id}>
+              <strong>{title}</strong>
+              <span>{draft.name || 'Sin nombre'}</span>
+              <span className="muted">
+                {state.kind === 'imported' ? 'Ya importada.' : SKIPPED[state.reason]}
+              </span>
+            </li>
+          )
+        }
+
+        const field = (label: string, key: 'name' | 'phone' | 'description', type = 'text') => (
+          <label className="field">
+            {label}
+            <input
+              type={type}
+              value={draft[key]}
+              autoComplete="off"
+              disabled={busy}
+              onChange={(event) => onEdit(draft.id, { [key]: event.target.value })}
+            />
+          </label>
+        )
+        return (
+          <li key={draft.id}>
+            <label className="import-tick">
+              <input
+                type="checkbox"
+                checked={isTicked(state, choices[draft.id])}
+                disabled={busy || state.kind !== 'ready'}
+                onChange={(event) => onTick(draft.id, event.target.checked)}
+              />
+              <strong>{title}</strong>
+            </label>
+            <div className="import-fields">
+              {field('Nombre', 'name')}
+              {field('Teléfono', 'phone', 'tel')}
+              {field('Tatuaje (opcional)', 'description')}
+            </div>
+            {state.kind === 'incomplete' && (
+              <span>Falta {state.missing.map((key) => MISSING[key]).join(' y ')}.</span>
+            )}
+            {state.kind === 'ready' && state.sameStart.length > 0 && (
+              <span>
+                A la misma hora: {state.sameStart.join(', ')}. Marca la casilla para guardarla
+                igualmente.
+              </span>
+            )}
+            {state.kind === 'ready' && state.sharedPhone.length > 0 && (
+              <span>
+                Ese teléfono es de {state.sharedPhone.join(', ')}. Marca la casilla para crear otro
+                cliente.
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

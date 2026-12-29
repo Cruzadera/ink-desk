@@ -40,7 +40,7 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: IconNa
     ],
     icon: 'person',
   },
-  { to: '/settings', label: 'Ajustes', screens: ['settings'], icon: 'settings' },
+  { to: '/settings', label: 'Ajustes', screens: ['settings', 'calendar-import'], icon: 'settings' },
 ]
 
 const PENDING = { uploading: 'Subiendo imagen…', failed: 'Hay una imagen sin subir' }
