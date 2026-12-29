@@ -1,5 +1,5 @@
 -- Sessions of a tattoo (APP-08). The client is the one of the project.
--- Cancelled through their status, never deleted. No duration or end time.
+-- Cancelled through their status, which keeps them; deleting is for good. No duration or end time.
 CREATE TABLE appointments (
   -- Made by the form that books it, so sending it twice stores one.
   id TEXT PRIMARY KEY,

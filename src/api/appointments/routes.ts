@@ -228,6 +228,29 @@ appointments.put('/:id', async (c) => {
   )
     .bind(change.startsAt, change.priceCents, change.status, change.notes, saved.id, saved.version)
     .run()
-  const current = (await findAppointment(c.env, saved.id))!
+  const current = await findAppointment(c.env, saved.id)
+  // It may have been deleted meanwhile.
+  if (!current) return c.json({ error: 'not_found' }, 404)
   return meta.changes > 0 ? c.json(current) : outdated(current)
+})
+
+/**
+ * Deletes a session for good, only as it was when opened. The tattoo keeps its progress photos.
+ * Repeating it answers the same.
+ */
+appointments.delete('/:id', async (c) => {
+  const { version = '' } = c.req.query()
+  if (!/^\d+$/.test(version)) return c.json({ error: 'invalid_request' }, 400)
+  const { DB } = c.env
+  const id = c.req.param('id')
+  // One transaction, so a refused deletion does not unlink the photos either.
+  await DB.batch([
+    DB.prepare(
+      `DELETE FROM appointment_images WHERE appointment_id =
+         (SELECT id FROM appointments WHERE id = ? AND version = ?)`,
+    ).bind(id, Number(version)),
+    DB.prepare('DELETE FROM appointments WHERE id = ? AND version = ?').bind(id, Number(version)),
+  ])
+  const kept = await findAppointment(c.env, id)
+  return kept ? c.json({ error: 'changed', appointment: kept }, 409) : c.body(null, 204)
 })

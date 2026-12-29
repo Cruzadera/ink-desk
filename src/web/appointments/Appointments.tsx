@@ -6,11 +6,17 @@ import { getClient } from '../clients/api'
 import { Images } from '../images/Images'
 import { getProject } from '../projects/api'
 import { BackLink } from '../router'
+import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { useLoaded } from '../useLoaded'
-import { changeAppointment, getAppointment, unchanged } from './api'
+import { changeAppointment, deleteAppointment, getAppointment, unchanged } from './api'
 import { AppointmentForm } from './AppointmentForm'
 import { EditForm } from './EditForm'
-import { APPOINTMENT_FAILURES, AppointmentRecord, ChangedElsewhere } from './views'
+import {
+  APPOINTMENT_FAILURES,
+  AppointmentDeletion,
+  AppointmentRecord,
+  ChangedElsewhere,
+} from './views'
 
 const Pending = ({ result }: { result: Loaded<unknown> | null }) =>
   result && result.kind !== 'loaded' ? (
@@ -58,10 +64,12 @@ interface DetailProps {
   id: string
   /** Tells what shows the appointment elsewhere that it has changed. */
   onChanged?: (appointment: Appointment) => void
+  /** Leaves the appointment once it has been deleted. */
+  onDeleted: (appointment: Appointment) => void
 }
 
 /** An appointment with what is needed to prepare it: the client, the tattoo and its images. */
-export function AppointmentDetail({ id, onChanged }: DetailProps) {
+export function AppointmentDetail({ id, onChanged, onDeleted }: DetailProps) {
   const [result, setResult] = useLoaded(id, (signal) => getAppointment(id, signal))
   if (result?.kind !== 'loaded') return <Pending result={result} />
   return (
@@ -71,6 +79,7 @@ export function AppointmentDetail({ id, onChanged }: DetailProps) {
         setResult(appointment)
         onChanged?.(appointment)
       }}
+      onDeleted={onDeleted}
     />
   )
 }
@@ -78,24 +87,39 @@ export function AppointmentDetail({ id, onChanged }: DetailProps) {
 interface SessionProps {
   appointment: Appointment
   onCurrent: (appointment: Appointment) => void
+  onDeleted: (appointment: Appointment) => void
 }
 
-function Session({ appointment, onCurrent }: SessionProps) {
+function Session({ appointment, onCurrent, onDeleted }: SessionProps) {
   const { id, clientId, projectId } = appointment
   const [project] = useLoaded(projectId, (signal) => getProject(projectId, signal))
   // Only the WhatsApp chat depends on the client, so the rest works without it.
   const [client] = useLoaded(clientId, (signal) => getClient(clientId, signal))
   // Null while untouched, so it follows what is stored.
   const [draft, setDraft] = useState<string | null>(null)
-  const [conflict, setConflict] = useState(false)
+  // What another device made this one refuse.
+  const [conflict, setConflict] = useState<'change' | 'deletion' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deletion, setDeletion] = useState<{ error: string | null } | null>(null)
+
+  async function remove() {
+    setSaving(true)
+    setDeletion({ error: null })
+    const result = await deleteAppointment(id, appointment.version)
+    setSaving(false)
+    if (result.kind === 'deleted') return onDeleted(appointment)
+    if (result.kind !== 'changed') return setDeletion({ error: APPOINTMENT_FAILURES[result.kind] })
+    setDeletion(null)
+    setConflict('deletion')
+    onCurrent(result.appointment)
+  }
 
   async function change(changes: { status?: AppointmentStatus; notes?: string }) {
     setSaving(true)
     const result = await changeAppointment(id, { ...unchanged(appointment), ...changes })
     setSaving(false)
-    setConflict(result.kind === 'changed')
+    setConflict(result.kind === 'changed' ? 'change' : null)
     setError(null)
     if (result.kind === 'saved') {
       if (changes.notes !== undefined) setDraft(null)
@@ -111,9 +135,24 @@ function Session({ appointment, onCurrent }: SessionProps) {
       phone={client?.kind === 'loaded' ? client.value.phone : undefined}
       notes={project?.kind === 'loaded' ? project.value.notes : undefined}
       onStatus={(status) => void change({ status })}
+      onDelete={() => setDeletion({ error: null })}
       busy={saving}
     >
-      {conflict && <ChangedElsewhere appointment={appointment} />}
+      {deletion && (
+        <ConfirmDelete
+          title="¿Borrar esta cita?"
+          confirm="Borrar cita"
+          busy={saving}
+          error={deletion.error}
+          onConfirm={() => void remove()}
+          onCancel={() => setDeletion(null)}
+        >
+          <AppointmentDeletion appointment={appointment} />
+        </ConfirmDelete>
+      )}
+      {conflict && (
+        <ChangedElsewhere appointment={appointment} deleting={conflict === 'deletion'} />
+      )}
       {error && <p role="alert">{error}</p>}
       <form
         className="card"

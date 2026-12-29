@@ -84,14 +84,16 @@ export function ClientRecord({ client, busy, onArchive, children, history }: Rec
             <summary className="button" aria-label="Más acciones">
               <Icon name="more" />
             </summary>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => onArchive(!client.archived)}
-            >
-              {client.archived ? 'Recuperar cliente' : 'Archivar cliente'}
-            </button>
+            <div className="menu-items">
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => onArchive(!client.archived)}
+              >
+                {client.archived ? 'Recuperar cliente' : 'Archivar cliente'}
+              </button>
+            </div>
           </details>
         </div>
       </header>

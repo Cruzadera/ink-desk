@@ -49,22 +49,23 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 
 ## Shapes and components
 
-| Element          | Rule                                                                      |
-| ---------------- | ------------------------------------------------------------------------- |
-| Buttons, selects | Soft corners (0.75rem), at least 2.875rem high                            |
-| Primary action   | `.button.primary`; one per screen                                         |
-| Secondary action | `.button`, thin border                                                    |
-| Rare actions     | Inside a `details.menu` (for example, archiving)                          |
-| App notice       | `.notice`, above the screen: no connection, new version                   |
-| Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list      |
-| Screen title     | `.page-head`: title, then its actions                                     |
-| Form control     | `label.field`: the label above the control                                |
-| Form             | `.form`: one column, narrow                                               |
-| List of records  | `.rows`: image, name over detail, thin line between rows                  |
-| Grid of tattoos  | `.tiles`: square image, name and status                                   |
-| Record image     | `Thumb` ([src/web/ui/Thumb.tsx](src/web/ui/Thumb.tsx))                    |
-| Status           | `.status`: a mark whose shape changes, and its name; never color alone    |
-| Icon             | `Icon` ([src/web/ui/Icon.tsx](src/web/ui/Icon.tsx)), with a visible label |
+| Element          | Rule                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Buttons, selects | Soft corners (0.75rem), at least 2.875rem high                                                                   |
+| Primary action   | `.button.primary`; one per screen                                                                                |
+| Secondary action | `.button`, thin border                                                                                           |
+| Rare actions     | Inside a `details.menu`, in `.menu-items` (for example, archiving)                                               |
+| Deleting         | `ConfirmDelete` ([src/web/ui/ConfirmDelete.tsx](src/web/ui/ConfirmDelete.tsx)): says what is removed, never gold |
+| App notice       | `.notice`, above the screen: no connection, new version                                                          |
+| Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list                                             |
+| Screen title     | `.page-head`: title, then its actions                                                                            |
+| Form control     | `label.field`: the label above the control                                                                       |
+| Form             | `.form`: one column, narrow                                                                                      |
+| List of records  | `.rows`: image, name over detail, thin line between rows                                                         |
+| Grid of tattoos  | `.tiles`: square image, name and status                                                                          |
+| Record image     | `Thumb` ([src/web/ui/Thumb.tsx](src/web/ui/Thumb.tsx))                                                           |
+| Status           | `.status`: a mark whose shape changes, and its name; never color alone                                           |
+| Icon             | `Icon` ([src/web/ui/Icon.tsx](src/web/ui/Icon.tsx)), with a visible label                                        |
 
 ## Images
 
@@ -89,7 +90,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
   appointment is beside them; on a phone it is its own screen.
 - A cancelled appointment is struck through and named, and is not counted.
 - An open appointment offers its session notes and photos, then what prepares it. Rare actions
-  (cancelling) sit in its menu.
+  (cancelling, deleting) sit in its menu.
 - A change refused because another device saved first shows what is stored, and keeps what was typed.
 - The client record lists every appointment, newest first.
 - On a computer the client list and the open client are visible together.

@@ -427,4 +427,133 @@ describe('appointments', () => {
     expect((await put(second.id, cancelled)).status).toBe(200)
     expect((await put(first.id, change(first, { status: 'confirmed' }))).status).toBe(200)
   })
+
+  describe('deleting', () => {
+    const remove = (id: string, query = '?version=1') =>
+      app.request(`http://localhost/api/appointments/${id}${query}`, { method: 'DELETE' }, env)
+
+    const read = (path: string) => app.request(`http://localhost/api${path}`, {}, env)
+
+    const stored = async () => {
+      const body = { ...booking(), priceCents: 8000, status: 'completed' }
+      return (await (await post(body, 'application/json')).json()) as Appointment
+    }
+
+    const addPhoto = async (appointment: Appointment) => {
+      await env.DB.prepare(
+        `INSERT INTO images VALUES ('photo-1', 'reference', 'image/png', 1, 1, 1, 'ready', '2027-01-04')`,
+      ).run()
+      await env.DB.prepare('INSERT INTO project_images VALUES (?, ?)')
+        .bind('photo-1', appointment.projectId)
+        .run()
+      await env.DB.prepare('INSERT INTO appointment_images VALUES (?, ?)')
+        .bind('photo-1', appointment.id)
+        .run()
+    }
+
+    it('removes it from the agenda, the history and the earnings', async () => {
+      const appointment = await stored()
+
+      expect((await remove(appointment.id)).status).toBe(204)
+
+      expect((await read(`/appointments/${appointment.id}`)).status).toBe(404)
+      expect(await (await read('/appointments?from=2027-01-04&to=2027-01-04')).json()).toEqual([])
+      expect(await (await read('/appointments?clientId=client-1')).json()).toEqual([])
+      expect(await (await read('/earnings?period=week&date=2027-01-04')).json()).toMatchObject({
+        totalCents: 0,
+        completed: 0,
+      })
+    })
+
+    it('keeps the client, the tattoo and its progress photos', async () => {
+      const appointment = await stored()
+      await addPhoto(appointment)
+
+      expect((await remove(appointment.id)).status).toBe(204)
+
+      expect((await read('/clients/client-1')).status).toBe(200)
+      expect((await read(`/projects/${appointment.projectId}`)).status).toBe(200)
+      expect(await (await read(`/projects/${appointment.projectId}/images`)).json()).toMatchObject([
+        { id: 'photo-1', appointmentId: null },
+      ])
+    })
+
+    it('refuses one changed since it was opened, keeping it and its photos', async () => {
+      const appointment = await stored()
+      await addPhoto(appointment)
+      await env.DB.prepare('UPDATE appointments SET version = 2').run()
+
+      const response = await remove(appointment.id)
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({
+        error: 'changed',
+        appointment: { id: appointment.id, version: 2 },
+      })
+      expect(await (await read(`/projects/${appointment.projectId}/images`)).json()).toMatchObject([
+        { appointmentId: appointment.id },
+      ])
+    })
+
+    it('answers the same when the request is repeated', async () => {
+      const appointment = await stored()
+      await remove(appointment.id)
+
+      expect((await remove(appointment.id)).status).toBe(204)
+    })
+
+    it.each(['', '?version=', '?version=one'])(
+      'deletes nothing without the version it was opened with (%s)',
+      async (query) => {
+        const appointment = await stored()
+
+        expect((await remove(appointment.id, query)).status).toBe(400)
+        expect(await count('appointments')).toBe(1)
+      },
+    )
+
+    it('answers that a change lost to a deletion found nothing', async () => {
+      const appointment = await stored()
+      // The deletion arrives between reading the appointment and updating it.
+      const DB: ApiEnv['DB'] = {
+        batch: (statements) => env.DB.batch(statements),
+        prepare: (sql) => {
+          const statement = env.DB.prepare(sql)
+          if (!sql.startsWith('UPDATE appointments')) return statement
+          return {
+            ...statement,
+            bind: (...values) => {
+              const bound = statement.bind(...values)
+              return {
+                ...bound,
+                run: async () => {
+                  await remove(appointment.id)
+                  return bound.run()
+                },
+              }
+            },
+          }
+        },
+      }
+
+      const response = await app.request(
+        `http://localhost/api/appointments/${appointment.id}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            version: 1,
+            date: '2027-01-04',
+            time: '17:00',
+            priceCents: 8000,
+            status: 'completed',
+            notes: 'Typed meanwhile',
+          }),
+        },
+        { ...env, DB },
+      )
+
+      expect(response.status).toBe(404)
+    })
+  })
 })

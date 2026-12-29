@@ -745,11 +745,16 @@ input {
   display: none;
 }
 
-.menu > button {
+.menu-items {
   position: absolute;
   right: 0;
   top: calc(100% + 0.25rem);
   z-index: 1;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.menu-items .button {
   max-width: none;
   white-space: nowrap;
 }
@@ -947,6 +952,12 @@ dialog img {
 dialog .button {
   margin: 0 auto 0.75rem;
   display: flex;
+}
+
+/* Asking before deleting. */
+dialog.confirm {
+  max-width: min(24rem, calc(100% - 2rem));
+  padding: 1.5rem;
 }
 
 /* Forms. A form is narrow so its lines stay easy to follow. */

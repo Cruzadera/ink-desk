@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Appointment } from '../shared/appointments'
 import { AgendaView, selectedAppointment } from './agenda/views'
 import {
+  AppointmentDeletion,
   AppointmentHistory,
   AppointmentRecord,
   ChangedElsewhere,
@@ -261,4 +262,51 @@ it('keeps the open appointment when it is cancelled or moved away', () => {
   expect(selectedAppointment([cancelled, other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([cancelled, other])).toBe('other')
+})
+
+const session: Appointment = {
+  id: 'example',
+  projectId: 'example',
+  clientId: 'example',
+  clientName: 'Cliente',
+  projectDescription: 'Golondrina',
+  startsAt: '2027-01-04T16:00:00.000Z',
+  priceCents: 8000,
+  status: 'pending',
+  notes: '',
+  version: 1,
+  coverImageId: null,
+}
+
+describe('deleting an appointment', () => {
+  it.each(['pending', 'confirmed', 'completed', 'cancelled'] as const)(
+    'is offered when it is %s',
+    (status) => {
+      const markup = renderToStaticMarkup(
+        <AppointmentRecord appointment={{ ...session, status }} onDelete={() => {}} />,
+      )
+      expect(markup).toContain('Borrar cita')
+    },
+  )
+
+  it('says what is removed, what stays and that cancelling keeps it', () => {
+    const markup = renderToStaticMarkup(<AppointmentDeletion appointment={session} />)
+    expect(markup).toContain('para siempre la cita de Cliente')
+    expect(markup).toContain('con sus notas y su precio')
+    expect(markup).toContain('El cliente, el tatuaje y las fotos de la sesión se mantienen')
+    expect(markup).toContain('cancélala')
+  })
+
+  it('does not suggest cancelling one that already is', () => {
+    const markup = renderToStaticMarkup(
+      <AppointmentDeletion appointment={{ ...session, status: 'cancelled' }} />,
+    )
+    expect(markup).not.toContain('cancélala')
+  })
+
+  it('says it was not deleted when it changed on another device', () => {
+    const markup = renderToStaticMarkup(<ChangedElsewhere appointment={session} deleting />)
+    expect(markup).toContain('No se ha borrado')
+    expect(markup).not.toContain('no se han guardado')
+  })
 })
