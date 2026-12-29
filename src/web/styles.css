@@ -1534,6 +1534,45 @@ label {
     width: 100%;
   }
 
+  /* A client list scrolls on its own, under its search, so that it never scrolls the window.
+     The bar shows only while the list is in use. */
+  .split-list:not(.agenda-list) {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100dvh - 4rem);
+  }
+
+  .split-list:not(.agenda-list) > .card.flush,
+  .split.editing .split-detail > .card.flush {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Booking from the agenda, the list of clients to choose from. */
+  .split.editing .split-detail > .card.flush {
+    max-height: calc(100dvh - 15rem);
+  }
+
+  .split-list:not(.agenda-list) > .card.flush > .rows,
+  .split.editing .split-detail > .card.flush > .rows {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
+  }
+
+  .split-list:not(.agenda-list) > .card.flush > .rows:is(:hover, :focus-within),
+  .split.editing .split-detail > .card.flush > .rows:is(:hover, :focus-within) {
+    scrollbar-color: var(--control) transparent;
+  }
+
+  /* The gallery keeps the height of its cards. */
+  .split:not(.open) .card.flush .rows {
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+
   .split-detail h1 {
     font-size: 1.625rem;
   }

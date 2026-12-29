@@ -110,6 +110,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 - The week reaches the bottom of the window and shows each session's image; the month fills it.
 - Without an open client, the clients are a gallery of their images. With one, the list stays
   beside the record.
+- A client list scrolls on its own, under its search, and shows its bar only while in use. The
+  window scrolls only when what is open beside it does not fit.
 - A form opens beside its list (clients, or the day of the agenda), with its fields in two columns
   and the longer ones across. Its way back stays, and the list's action gives up the gold.
 - Ingresos adds the year: a bar for each month, in ink, beside the week and the month, with arrows
