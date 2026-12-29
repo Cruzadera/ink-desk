@@ -68,6 +68,7 @@ async function seed(target: Environment) {
       ${await readFile('migrations/0003_projects.sql', 'utf8')}
       ${await readFile('migrations/0004_appointments.sql', 'utf8')}
       ${await readFile('migrations/0005_sessions.sql', 'utf8')}
+      ${await readFile('migrations/0006_multi_session.sql', 'utf8')}
       CREATE TABLE client_images (client_id TEXT NOT NULL REFERENCES clients(id),
         image_id TEXT NOT NULL REFERENCES images(id));`
     for (const statement of statements(sql)) await env.DB.prepare(statement).run()

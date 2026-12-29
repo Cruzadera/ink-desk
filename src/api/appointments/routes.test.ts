@@ -26,6 +26,7 @@ describe('appointments', () => {
       '0003_projects',
       '0004_appointments',
       '0005_sessions',
+      '0006_multi_session',
     ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
@@ -80,6 +81,8 @@ describe('appointments', () => {
       clientId: 'client-1',
       clientName: 'Lucía',
       projectDescription: 'Golondrina',
+      multiSession: false,
+      sessionNumber: null,
       startsAt: '2027-01-04T16:00:00.000Z',
       priceCents: null,
       status: 'pending',
@@ -388,7 +391,7 @@ describe('appointments', () => {
     )
 
   it('links a progress photo to one session of its tattoo', async () => {
-    const saved = await booked()
+    const saved = await booked({ multiSession: true })
     const next = await booked({
       clientId: undefined,
       projectId: saved.projectId,
@@ -481,6 +484,7 @@ describe('appointments', () => {
     it('leaves the other sessions and their photos as they were', async () => {
       const appointment = await stored()
       await addPhoto(appointment)
+      await env.DB.prepare('UPDATE projects SET multi_session = 1').run()
       const other = (await (
         await post({
           ...booking(),

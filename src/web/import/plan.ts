@@ -43,7 +43,16 @@ export type State =
       namesake?: Namesake
       /** Stored clients it may be of, to choose from. */
       matches?: ClientMatch[]
+      sharedTattoo?: SharedTattoo
     }
+
+/** A tattoo an entry would share: of one client with one description. */
+export interface SharedTattoo {
+  /** The same for every entry of the file that would share it. */
+  key: string
+  /** One already stored has appointments. */
+  stored: boolean
+}
 
 /** Whose an entry without a phone is, going by its name. */
 export type Namesake =
@@ -76,6 +85,40 @@ function findNamesake(
   return sharing.length > 0 ? { kind: 'file', name: name.trim() } : undefined
 }
 
+/** The tattoo an entry with a description would be a session of, shared or not. */
+function tattooOf(
+  draft: Draft,
+  namesake: Namesake | undefined,
+  others: Draft[],
+  existing: Existing,
+  chosen: ClientMatch | undefined,
+): SharedTattoo {
+  // The client it would join: the chosen one, else by phone and name; with several, a new one.
+  const name = chosen?.name ?? draft.name
+  let phone = normalizePhone(chosen?.phone ?? draft.phone) ?? ''
+  if (namesake?.kind === 'existing') phone = normalizePhone(namesake.phone) ?? ''
+  if (namesake?.kind === 'file') {
+    const phones = others
+      .filter((other) => sameName(other.name, draft.name))
+      .map((other) => normalizePhone(other.phone))
+    phone = phones.find((other) => other !== null) ?? ''
+  }
+  const theirs = (client: ClientMatch) =>
+    chosen
+      ? client.id === chosen.id
+      : sameName(client.name, name) && (normalizePhone(client.phone) ?? '') === phone
+  const stored =
+    namesake?.kind !== 'several' &&
+    existing.appointments.some(
+      (appointment) =>
+        appointment.status !== 'cancelled' &&
+        sameName(appointment.projectDescription, draft.description) &&
+        existing.clients.some((client) => client.id === appointment.clientId && theirs(client)),
+    )
+  const key = [name, phone, draft.description].map((part) => fold(part.trim())).join('\n')
+  return { key, stored }
+}
+
 const words = (name: string) => fold(name).split(/\s+/).filter(Boolean)
 
 /** The stored clients with the phone of an entry, or with every word of its name. */
@@ -97,7 +140,7 @@ export function review(drafts: Draft[], existing: Existing): State[] {
 
   const linked = (draft: Draft) => existing.clients.find((client) => client.id === draft.link)
 
-  return drafts.map((draft) => {
+  const states = drafts.map((draft): State => {
     if (stored.has(draft.id)) return { kind: 'imported' }
     if (draft.skipped) return { kind: 'skipped', reason: draft.skipped }
     // A linked entry takes the name and phone of its client.
@@ -119,9 +162,17 @@ export function review(drafts: Draft[], existing: Existing): State[] {
         .filter((other) => other.date === draft.date && other.time === draft.time)
         .map((other) => linked(other)?.name ?? (other.name || 'Sin nombre')),
     ]
+    const sharedBy = (namesake: Namesake | undefined, creating: Draft[]) =>
+      draft.description.trim() ? tattooOf(draft, namesake, creating, existing, chosen) : undefined
     if (chosen) {
       const matches = findMatches(draft, existing.clients)
-      return { kind: 'ready', sameStart, sharedPhone: [], matches }
+      return {
+        kind: 'ready',
+        sameStart,
+        sharedPhone: [],
+        matches,
+        sharedTattoo: sharedBy(undefined, []),
+      }
     }
     // A linked entry creates no client, so the others cannot clash with it over one.
     const creating = others.filter((other) => !other.link)
@@ -144,7 +195,32 @@ export function review(drafts: Draft[], existing: Existing): State[] {
       sharedPhone: [...new Set(sharedPhone)],
       namesake,
       matches: matches.length > 0 ? matches : undefined,
+      sharedTattoo: sharedBy(namesake, creating),
     }
+  })
+
+  // Only a tattoo with other entries, or with appointments already, is shared.
+  const keys = tattooKeys(states)
+  return states.map((state) => {
+    if (state.kind !== 'ready' || !state.sharedTattoo) return state
+    const { sharedTattoo, ...alone } = state
+    const shared = sharedTattoo.stored || keys.filter((key) => key === sharedTattoo.key).length > 1
+    return shared ? state : alone
+  })
+}
+
+export const tattooKeys = (states: State[]) =>
+  states.map((state) => (state.kind === 'ready' ? state.sharedTattoo?.key : undefined))
+
+/** The order of the preview with the entries of one tattoo together, where the first one was. */
+export function grouped(order: number[], keys: (string | undefined)[]) {
+  const placed = new Set<number>()
+  return order.flatMap((index) => {
+    if (placed.has(index)) return []
+    const key = keys[index]
+    const together = key ? order.filter((other) => keys[other] === key) : [index]
+    for (const member of together) placed.add(member)
+    return together
   })
 }
 
@@ -167,6 +243,8 @@ export interface Accepted {
   allowSharedPhone: boolean
   /** Without a phone and with several clients of that name: create one more. */
   allowSharedName: boolean
+  /** What was chosen for an entry that would share a tattoo. */
+  saveAs?: 'sessions' | 'separate'
 }
 
 /** Something to look at before the entry is saved. */
@@ -186,6 +264,8 @@ export const accepted = (
   drafts: Draft[],
   states: State[],
   choices: Record<string, boolean>,
+  /** The shared tattoos whose entries are kept apart, by key. */
+  separate: Record<string, boolean> = {},
 ): Accepted[] =>
   drafts.flatMap((draft, i) => {
     const state = states[i]!
@@ -195,5 +275,6 @@ export const accepted = (
       allowSameStart: state.sameStart.length > 0,
       allowSharedPhone: state.sharedPhone.length > 0,
       allowSharedName: state.namesake?.kind === 'several',
+      saveAs: state.sharedTattoo && (separate[state.sharedTattoo.key] ? 'separate' : 'sessions'),
     }
   })

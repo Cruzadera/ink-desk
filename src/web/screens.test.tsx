@@ -4,6 +4,7 @@ import type { Appointment } from '../shared/appointments'
 import { Agenda } from './agenda/Agenda'
 import type { ClientContents } from '../shared/clients'
 import { AgendaView, selectedAppointment } from './agenda/views'
+import { AppointmentForm } from './appointments/AppointmentForm'
 import {
   AppointmentDeletion,
   AppointmentHistory,
@@ -14,7 +15,7 @@ import {
 import { Clients } from './clients/Clients'
 import { ClientForm } from './clients/ClientForm'
 import { ClientDeletion, ClientList, ClientRecord } from './clients/views'
-import { ProjectList, ProjectRecord } from './projects/views'
+import { offeredTattoos, ProjectList, ProjectRecord } from './projects/views'
 import { BackTitle } from './router'
 import { matchRoute } from './routes'
 
@@ -36,6 +37,8 @@ const project = {
   notes: '',
   status: 'pending' as const,
   finalImageId: null,
+  multiSession: false,
+  bookable: true,
 }
 
 // The client screens load their data, so their views are rendered with a fictitious client.
@@ -145,6 +148,8 @@ const appointment = {
   notes: '',
   version: 1,
   coverImageId: null,
+  multiSession: false,
+  sessionNumber: null,
 }
 
 it('shows a saved appointment with its client, tattoo and price', () => {
@@ -320,7 +325,60 @@ const session: Appointment = {
   notes: '',
   version: 1,
   coverImageId: null,
+  multiSession: false,
+  sessionNumber: null,
 }
+
+describe('one-session and several-session tattoos', () => {
+  const taken = { ...project, bookable: false }
+
+  it('says the kind of a tattoo', () => {
+    expect(renderToStaticMarkup(<ProjectRecord project={project} />)).toContain('Una sesión')
+    const several = { ...project, multiSession: true }
+    expect(renderToStaticMarkup(<ProjectRecord project={several} />)).toContain('Varias sesiones')
+  })
+
+  it('does not offer another booking of a one-session tattoo that has one', () => {
+    const markup = renderToStaticMarkup(<ProjectRecord project={taken} />)
+
+    expect(markup).not.toContain('Programar cita')
+    expect(markup).toContain('cámbialo a varias sesiones')
+    expect(offeredTattoos([{ ...taken, coverImageId: null }])).toEqual([])
+    const open = { ...project, coverImageId: null }
+    expect(offeredTattoos([open, { ...open, status: 'archived' }])).toEqual([open])
+  })
+
+  it('explains it when its booking form is opened anyway', () => {
+    const markup = renderToStaticMarkup(<AppointmentForm client={client} project={taken} />)
+
+    expect(markup).toContain('una sola sesión')
+    expect(markup).not.toContain('Guardar cita')
+  })
+
+  it('shows the number of a session wherever its tattoo is named', () => {
+    const second = { ...session, multiSession: true, sessionNumber: 2 }
+    const views = [
+      <AgendaView date="2027-01-04" today="2027-01-04" appointments={[second]} />,
+      <AgendaView view="week" date="2027-01-04" today="2027-01-04" appointments={[second]} />,
+      <AppointmentRecord appointment={second} />,
+      <AppointmentHistory appointments={[second]} />,
+    ]
+
+    for (const view of views) {
+      expect(renderToStaticMarkup(view)).toContain('Golondrina · Sesión 2')
+    }
+    expect(renderToStaticMarkup(<AppointmentRecord appointment={session} />)).not.toContain(
+      'Sesión 2',
+    )
+  })
+
+  it('chooses the kind of a new tattoo when booking it', () => {
+    const markup = renderToStaticMarkup(<AppointmentForm client={client} />)
+
+    expect(markup).toContain('Una sesión')
+    expect(markup).toContain('Varias sesiones')
+  })
+})
 
 describe('deleting an appointment', () => {
   it.each(['pending', 'confirmed', 'completed', 'cancelled'] as const)(

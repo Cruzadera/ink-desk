@@ -8,6 +8,10 @@ export interface Appointment {
   clientId: string
   clientName: string
   projectDescription: string
+  /** Whether its tattoo is done in several sessions. */
+  multiSession: boolean
+  /** Its place by date among the sessions of such a tattoo; null if it has one, or is cancelled. */
+  sessionNumber: number | null
   /** UTC, in ISO form. */
   startsAt: string
   /** In euro cents, informative only; null when not agreed yet. */

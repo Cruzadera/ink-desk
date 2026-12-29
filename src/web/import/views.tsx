@@ -1,6 +1,14 @@
+import { Fragment } from 'react'
 import { formatStart, studioDate, toStartsAt } from '../../shared/appointments'
 import type { Skipped } from '../../shared/calendar'
-import { isTicked, type Draft, type Namesake, type State } from './plan'
+import {
+  isTicked,
+  tattooKeys,
+  type Draft,
+  type Namesake,
+  type SharedTattoo,
+  type State,
+} from './plan'
 
 const SKIPPED: Record<Skipped, string> = {
   reservation: 'Dice «reservation»: no se importa.',
@@ -37,24 +45,66 @@ const when = ({ date, time }: Draft) => {
 
 export const appointmentCount = (count: number) => `${count} ${count === 1 ? 'cita' : 'citas'}`
 
+interface SharedProps {
+  client: string
+  description: string
+  tattoo: SharedTattoo
+  entries: number
+  separate: boolean
+  busy?: boolean
+  onSeparate: (separate: boolean) => void
+}
+
+/** Heads the entries of one tattoo, with what to save them as. */
+function SharedRow(props: SharedProps) {
+  const { client, description, tattoo, entries, separate, busy, onSeparate } = props
+  return (
+    <li className="import-shared import-tattoo">
+      <strong>
+        {client}: {description}
+      </strong>
+      {entries > 1 && <span>{entries} citas de este archivo tienen este tatuaje.</span>}
+      {tattoo.stored && <span>Ya hay un tatuaje así con citas.</span>}
+      <label className="field">
+        Guardar como
+        <select
+          value={separate ? 'separate' : 'sessions'}
+          disabled={busy}
+          onChange={(event) => onSeparate(event.target.value === 'separate')}
+        >
+          <option value="sessions">Sesiones de un tatuaje</option>
+          <option value="separate">Tatuajes separados</option>
+        </select>
+      </label>
+    </li>
+  )
+}
+
 interface PreviewProps {
   drafts: Draft[]
   states: State[]
   /** The positions of the drafts, in the order they are shown. */
   order: number[]
   choices: Record<string, boolean>
+  /** The shared tattoos whose entries are kept apart, by key. */
+  separate: Record<string, boolean>
   busy?: boolean
   onEdit: (id: string, change: Partial<Draft>) => void
+  /** A field was left: the rows of one tattoo may be brought together. */
+  onSettle: () => void
   onTick: (id: string, ticked: boolean) => void
+  onSeparate: (key: string, separate: boolean) => void
   /** With an empty client, the entry goes back to a new one. */
   onLink: (id: string, clientId: string) => void
 }
 
 export function ImportPreview(props: PreviewProps) {
-  const { drafts, states, order, choices, busy, onEdit, onTick, onLink } = props
+  const { drafts, states, order, choices, separate, busy } = props
+  const { onEdit, onSettle, onTick, onSeparate, onLink } = props
+  const keys = tattooKeys(states)
   return (
     <ul className="rows import-rows">
-      {order.map((index) => {
+      {order.map((index, position) => {
         const draft = drafts[index]!
         const state = states[index]!
         const title = when(draft)
@@ -86,72 +136,89 @@ export function ImportPreview(props: PreviewProps) {
               // A linked entry takes the name and phone of its client.
               disabled={busy || (!!draft.link && key !== 'description')}
               onChange={(event) => onEdit(draft.id, { [key]: event.target.value })}
+              onBlur={onSettle}
             />
           </label>
         )
+        const shared = state.kind === 'ready' ? state.sharedTattoo : undefined
+        const opens = shared && order.findIndex((other) => keys[other] === shared.key) === position
+        const matches = state.kind === 'ready' ? state.matches : undefined
         return (
-          <li key={draft.id}>
-            <label className="import-tick">
-              <input
-                type="checkbox"
-                checked={isTicked(draft, state, choices[draft.id])}
-                disabled={busy || state.kind !== 'ready'}
-                onChange={(event) => onTick(draft.id, event.target.checked)}
+          <Fragment key={draft.id}>
+            {shared && opens && (
+              <SharedRow
+                client={matches?.find(({ id }) => id === draft.link)?.name ?? draft.name}
+                description={draft.description}
+                tattoo={shared}
+                entries={keys.filter((key) => key === shared.key).length}
+                separate={Boolean(separate[shared.key])}
+                busy={busy}
+                onSeparate={(apart) => onSeparate(shared.key, apart)}
               />
-              <strong>{title}</strong>
-            </label>
-            <div className="import-fields">
-              {state.kind === 'ready' && state.matches && (
-                <label className="field">
-                  Cliente
-                  <select
-                    value={draft.link ?? ''}
-                    disabled={busy}
-                    onChange={(event) => onLink(draft.id, event.target.value)}
-                  >
-                    <option value="">Cliente nuevo</option>
-                    {state.matches.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name} ({client.phone || 'sin teléfono'})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+            )}
+            <li className={shared && 'import-shared'}>
+              <label className="import-tick">
+                <input
+                  type="checkbox"
+                  checked={isTicked(draft, state, choices[draft.id])}
+                  disabled={busy || state.kind !== 'ready'}
+                  onChange={(event) => onTick(draft.id, event.target.checked)}
+                />
+                <strong>{title}</strong>
+              </label>
+              <div className="import-fields">
+                {state.kind === 'ready' && state.matches && (
+                  <label className="field">
+                    Cliente
+                    <select
+                      value={draft.link ?? ''}
+                      disabled={busy}
+                      onChange={(event) => onLink(draft.id, event.target.value)}
+                    >
+                      <option value="">Cliente nuevo</option>
+                      {state.matches.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {client.name} ({client.phone || 'sin teléfono'})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {field('Nombre', 'name')}
+                {field('Teléfono (opcional)', 'phone', 'tel')}
+                {field('Tatuaje (opcional)', 'description')}
+              </div>
+              {!draft.tattoo && (
+                <span>No dice que sea un tatuaje. Marca la casilla para importarla.</span>
               )}
-              {field('Nombre', 'name')}
-              {field('Teléfono (opcional)', 'phone', 'tel')}
-              {field('Tatuaje (opcional)', 'description')}
-            </div>
-            {!draft.tattoo && (
-              <span>No dice que sea un tatuaje. Marca la casilla para importarla.</span>
-            )}
-            {state.kind === 'incomplete' && (
-              <span>{state.missing.map((key) => PROBLEMS[key]).join(' ')}</span>
-            )}
-            {state.kind === 'ready' && state.namesake && <span>{joins(state.namesake)}</span>}
-            {state.kind === 'ready' &&
-              state.matches &&
-              !draft.link &&
-              state.sharedPhone.length === 0 &&
-              state.namesake?.kind !== 'several' && (
+              {state.kind === 'incomplete' && (
+                <span>{state.missing.map((key) => PROBLEMS[key]).join(' ')}</span>
+              )}
+              {state.kind === 'ready' && state.namesake && <span>{joins(state.namesake)}</span>}
+              {state.kind === 'ready' &&
+                state.matches &&
+                !draft.link &&
+                state.sharedPhone.length === 0 &&
+                state.namesake?.kind !== 'several' && (
+                  <span>
+                    Puede ser un cliente que ya existe. Elígelo en «Cliente», o marca la casilla
+                    para crear uno nuevo.
+                  </span>
+                )}
+              {state.kind === 'ready' && state.sameStart.length > 0 && (
                 <span>
-                  Puede ser un cliente que ya existe. Elígelo en «Cliente», o marca la casilla para
-                  crear uno nuevo.
+                  A la misma hora: {state.sameStart.join(', ')}. Marca la casilla para guardarla
+                  igualmente.
                 </span>
               )}
-            {state.kind === 'ready' && state.sameStart.length > 0 && (
-              <span>
-                A la misma hora: {state.sameStart.join(', ')}. Marca la casilla para guardarla
-                igualmente.
-              </span>
-            )}
-            {state.kind === 'ready' && state.sharedPhone.length > 0 && (
-              <span>
-                Ese teléfono es de {state.sharedPhone.join(', ')}. Marca la casilla para crear otro
-                cliente.
-              </span>
-            )}
-          </li>
+              {state.kind === 'ready' && state.sharedPhone.length > 0 && (
+                <span>
+                  Ese teléfono es de {state.sharedPhone.join(', ')}. Marca la casilla para crear
+                  otro cliente.
+                </span>
+              )}
+            </li>
+          </Fragment>
         )
       })}
     </ul>

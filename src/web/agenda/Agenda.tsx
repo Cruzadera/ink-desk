@@ -1,6 +1,6 @@
 // Container of the agenda: the period shown and, on the day view, the appointment open beside it.
 import { useState, type ReactNode } from 'react'
-import { isDate, monthGrid, studioDate, weekOf } from '../../shared/appointments'
+import { isDate, monthGrid, studioDate, weekOf, type Appointment } from '../../shared/appointments'
 import { getAppointment, listAppointments } from '../appointments/api'
 import { AppointmentDetail } from '../appointments/Appointments'
 import { APPOINTMENT_FAILURES } from '../appointments/views'
@@ -51,6 +51,13 @@ export function Agenda({ view = 'day', date, appointmentId, form }: Props) {
       : undefined
   if (selected && (kept?.id !== selected || kept.day !== day)) setKept({ day, id: selected })
 
+  /** Cancelling, moving or deleting a session renumbers the others of its tattoo. */
+  async function renumber({ multiSession }: Appointment) {
+    if (!multiSession) return
+    const again = await listAppointments(from, to)
+    if (again.kind === 'loaded') setList(again.value)
+  }
+
   const list = (
     <>
       <AgendaView
@@ -85,13 +92,16 @@ export function Agenda({ view = 'day', date, appointmentId, form }: Props) {
             back={appointmentId && <BackLink fallback={`/days/${day}`} />}
             key={selected}
             id={selected}
-            onChanged={(changed) =>
-              appointments &&
-              setList(appointments.map((item) => (item.id === changed.id ? changed : item)))
-            }
+            onChanged={(changed) => {
+              if (appointments) {
+                setList(appointments.map((item) => (item.id === changed.id ? changed : item)))
+              }
+              void renumber(changed)
+            }}
             onDeleted={(deleted) => {
               if (appointments) setList(appointments.filter((item) => item.id !== deleted.id))
               setKept(undefined)
+              void renumber(deleted)
               // Its own screen is gone with it: its day takes that place.
               if (appointmentId) navigate(`/days/${day}`, true)
             }}

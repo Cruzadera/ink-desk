@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { PROJECT_STATUSES, type Project, type ProjectData } from '../../shared/projects'
 import { goBack, navigate } from '../router'
 import { createProject, updateProject } from './api'
-import { PROJECT_FAILURES, STATUS_LABELS } from './views'
+import { PROJECT_FAILURES, SessionsField, STATUS_LABELS } from './views'
 
 const EMPTY: ProjectData = {
   description: '',
@@ -11,6 +11,7 @@ const EMPTY: ProjectData = {
   style: '',
   notes: '',
   status: 'pending',
+  multiSession: false,
 }
 
 const SHORT_FIELDS = [
@@ -58,6 +59,10 @@ export function ProjectForm({ project, clientId }: Props) {
           <input value={data[field]} autoComplete="off" onChange={change(field)} />
         </label>
       ))}
+      <SessionsField
+        value={data.multiSession}
+        onChange={(multiSession) => setData((current) => ({ ...current, multiSession }))}
+      />
       <label className="field">
         Estado
         <select value={data.status} onChange={change('status')}>
