@@ -1,7 +1,7 @@
 # Computer layout (issue #49)
 
 Branch `feature/49-inkdesk-design-a-real-computer-layout`. Delivery `ask-on-risk`. Tests: `npm run check` (vitest).
-Status: proposal approved (L5); implementing.
+Status: implemented; independent verification pending.
 
 ## Specs
 
@@ -14,6 +14,7 @@ Quoted from issue #49. "Computer" is the existing layout: 64rem or wider with a 
 - S5. "Implement it and update the layouts section of `STYLE_GUIDE.md`." The guide also says "Phone and tablet come first; the computer layout follows."
 - S6. Out: "the phone and tablet layouts, new features, and changes to the colors or typeface." The owner widened the scope with S7 only (L4).
 - S7. "Los ingresos demasiado grande los numeros dejalo mas pequeños y estaria bien meter alguna grafica anual o algo asi". Assumption: the chart shows completed appointments per month of a year, on the computer layout only.
+- S8. "el scroll ponlo solo en el listado de clientes y no siempre visible". Assumption: the client list scrolls on its own and shows its bar only while in use; the window still scrolls when the open record does not fit.
 
 ## Approved proposal
 
@@ -35,10 +36,11 @@ Page shown to the owner: https://claude.ai/artifact/13NF7wUCqobhLxuaDECvhR
 Route: all inline (shared stylesheet, sources already read). Forecast about 700 authored lines.
 Risk: items 3 (shared screen containers) and 6 (no test catches a layout regression): one independent verifier at the end.
 
-- [ ] T1 (S7) Yearly earnings: API `period=year`, chart card on the computer, tests. inline.
-- [ ] T2 (S1, S3, S4) Computer layout of agenda, clients, records, earnings, settings and import. inline.
-- [ ] T3 (S2) Forms beside their list. inline.
-- [ ] T4 (S5) Style guide, browser checks at every width, verifier. inline.
+- [x] T1 (S7) Yearly earnings: API `period=year`, chart card on the computer, tests. inline. Commit 3aab769; RED then GREEN.
+- [x] T2 (S1, S3, S4) Computer layout of agenda, clients, records, earnings, settings and import. inline. Commit dacefa3.
+- [x] T3 (S2) Forms beside their list. inline. Commit 3c07594; RED then GREEN (screens.test.tsx).
+- [ ] T4 (S5) Style guide, browser checks at every width, verifier. inline. Guide and browser checks done; verifier pending.
+- [x] T5 (S8) Client list with its own scroll. inline. Commit 3fd9ceb.
 
 ## Log
 
@@ -50,3 +52,6 @@ Risk: items 3 (shared screen containers) and 6 (no test catches a layout regress
 - 2026-12-29: the proposal captures come from a stylesheet and DOM moves injected in the browser, not from repository code. Import preview with a loaded file was not prototyped.
 - L5 (2026-12-29): "todo lo demas esta bien de la propuesta"
 - 2026-12-29: taken as approval of the whole proposal, with forms beside their list and the chart on the computer only, as asked in the previous message.
+- 2026-12-29: checks before the scroll change: `npm run check` passed. Browser at 1366, 1920 and 2560: no sideways scroll; editing and creating a client, booking and editing an appointment, the way back of a form, the previous year and the import preview with `docs/examples/calendar.ics` worked; dark theme looked right.
+- L6 (2026-12-29): "el scroll ponlo solo en el listado de clientes y no siempre visible"
+- 2026-12-29: no unit test for the scroll (CSS only); measured in the browser: the window does not scroll on the client list, the list scrolls, the bar colour is transparent until hovered or focused. Phone and tablet captures against 7bc0ca6 with the same data: 48 of 48 equal (3% colour tolerance).
