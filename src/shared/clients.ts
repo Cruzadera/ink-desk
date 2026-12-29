@@ -1,6 +1,6 @@
 export interface ClientData {
   name: string
-  /** International form, for example `+34600112233`. */
+  /** International form, for example `+34600112233`, or empty when there is none. */
   phone: string
   notes: string
 }

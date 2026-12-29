@@ -50,6 +50,10 @@ describe('warnsAboutPhone', () => {
     },
   )
 
+  it.each(['', '  '])('accepts "%s" once the field is left: the phone is optional', (typed) => {
+    expect(warnsAboutPhone(typed, true)).toBe(false)
+  })
+
   it.each(['12345', '512345678'])('reports %s once the field is left', (typed) => {
     expect(warnsAboutPhone(typed, true)).toBe(true)
   })

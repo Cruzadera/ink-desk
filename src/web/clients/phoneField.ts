@@ -30,6 +30,9 @@ const onlyRemoves = (next: string, previous: string) => {
 export const takesPhone = (next: string, previous: string) =>
   room(next) >= 0 || onlyRemoves(next, previous)
 
-/** Whether to say the number is wrong: not while more can still be typed into it. */
+/**
+ * Whether to say the number is wrong: not while more can still be typed into it, and never for an
+ * empty field, as the phone is optional.
+ */
 export const warnsAboutPhone = (typed: string, left: boolean) =>
-  (left || room(typed) <= 0) && !normalizePhone(typed)
+  typed.trim() !== '' && (left || room(typed) <= 0) && !normalizePhone(typed)

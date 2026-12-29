@@ -12,6 +12,7 @@ import {
   SameStartWarning,
 } from './appointments/views'
 import { Clients } from './clients/Clients'
+import { ClientForm } from './clients/ClientForm'
 import { ClientDeletion, ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { BackTitle } from './router'
@@ -86,6 +87,28 @@ it('offers the WhatsApp chat of a client only with a valid phone', () => {
   expect(record('+34600112233')).toContain('href="https://wa.me/34600112233"')
   expect(record('12345')).not.toContain('wa.me')
   expect(record('12345')).toContain('El teléfono no es válido para WhatsApp.')
+})
+
+it('shows a client without a phone with no chat, link or warning', () => {
+  const record = renderToStaticMarkup(
+    <ClientRecord client={{ ...client, phone: '' }} onArchive={() => {}} />,
+  )
+  const row = renderToStaticMarkup(
+    <ClientList clients={[{ ...client, phone: '', archived: true }]} />,
+  )
+
+  expect(record).not.toContain('wa.me')
+  expect(record).not.toContain('tel:')
+  expect(record).not.toContain('El teléfono no es válido')
+  expect(row).toContain('>Archivado<')
+})
+
+it('asks for the phone of a client as optional', () => {
+  const markup = renderToStaticMarkup(<ClientForm />)
+  const phone = /<input type="tel"[^>]*>/.exec(markup)![0]
+
+  expect(markup).toContain('Teléfono (opcional)')
+  expect(phone).not.toContain('required')
 })
 
 it('recognises a listed client by their design, or by their initials without one', () => {
