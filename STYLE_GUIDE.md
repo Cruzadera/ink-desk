@@ -60,7 +60,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list                                             |
 | Screen title     | `.page-head`: title, then its actions                                                                            |
 | Way back         | `.title-row`: an arrow on the title's line (`BackTitle` or `BackLink`)                                           |
-| Form control     | `label.field`: the label above the control                                                                       |
+| Form control     | `label.field`: the label above the control; a locked one is muted, on `--bg`                                     |
 | Form             | `.form`: one column, narrow; two columns beside its list on a computer                                           |
 | List of records  | `.rows`: image, name over detail, thin line between rows                                                         |
 | Grid of tattoos  | `.tiles`: square image, name and status                                                                          |
