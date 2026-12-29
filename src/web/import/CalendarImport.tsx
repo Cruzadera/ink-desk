@@ -115,7 +115,6 @@ export function CalendarImport() {
     const existing = await loadExisting(loaded.drafts)
     if (existing.kind === 'loaded') setLoaded({ ...loaded, existing: existing.value })
     setChoices({})
-    setSeparate({})
     setMessage([`Importadas: ${appointmentCount(saved)}.`, ...problems])
     setBusy(false)
   }
