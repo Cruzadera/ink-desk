@@ -10,6 +10,12 @@ export type { ApiEnv } from './access'
 
 export const app = new Hono<{ Bindings: ApiEnv }>().basePath('/api')
 
+// Client data stays out of the device caches (DT10).
+app.use('*', async (c, next) => {
+  await next()
+  if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store')
+})
+
 // Registered before any route, so new routes are protected by default.
 app.use('*', requireAllowedAccount)
 

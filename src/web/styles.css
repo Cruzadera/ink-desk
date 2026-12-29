@@ -264,6 +264,27 @@ input {
   margin: 0;
 }
 
+/* App state (no connection, new version): above the screen, in ink. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 1.125rem;
+  background: var(--surface);
+}
+
+.steps {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0;
+  padding-left: 1.25rem;
+}
+
 /* A window that is a list: its rows reach the edges. */
 .card.flush {
   padding: 0;

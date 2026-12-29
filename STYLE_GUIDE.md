@@ -55,6 +55,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | Primary action   | `.button.primary`; one per screen                                         |
 | Secondary action | `.button`, thin border                                                    |
 | Rare actions     | Inside a `details.menu` (for example, archiving)                          |
+| App notice       | `.notice`, above the screen: no connection, new version                   |
 | Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list      |
 | Screen title     | `.page-head`: title, then its actions                                     |
 | Form control     | `label.field`: the label above the control                                |
