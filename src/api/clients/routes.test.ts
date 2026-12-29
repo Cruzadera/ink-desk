@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getPlatformProxy, type PlatformProxy } from 'wrangler'
 import type { Client } from '../../shared/clients'
+import { fileKey, VARIANTS } from '../../shared/images'
 import { app } from '../app'
 import type { ApiEnv } from '../access'
 
@@ -15,8 +16,14 @@ describe('clients', () => {
   beforeAll(async () => {
     platform = await getPlatformProxy<ApiEnv>({ persist: false })
     env = { ...platform.env, APP_ENV: 'local' }
-    // The client list also reads their tattoos and images.
-    for (const name of ['0001_images', '0002_clients', '0003_projects']) {
+    // Clients are listed with their tattoos and images, and deleted with their appointments.
+    for (const name of [
+      '0001_images',
+      '0002_clients',
+      '0003_projects',
+      '0004_appointments',
+      '0005_sessions',
+    ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
         if (statement.trim()) await env.DB.prepare(statement).run()
@@ -25,7 +32,17 @@ describe('clients', () => {
   }, 30_000)
 
   beforeEach(async () => {
-    await env.DB.prepare('DELETE FROM clients').run()
+    await env.DB.prepare('UPDATE projects SET final_image_id = NULL').run()
+    for (const table of [
+      'appointment_images',
+      'project_images',
+      'images',
+      'appointments',
+      'projects',
+      'clients',
+    ]) {
+      await env.DB.prepare(`DELETE FROM ${table}`).run()
+    }
   })
 
   afterAll(async () => {
@@ -167,5 +184,232 @@ describe('clients', () => {
 
     expect(response.status).not.toBe(200)
     expect(await response.text()).not.toContain('Lucía')
+  })
+
+  describe('deleting', () => {
+    const file = new Uint8Array([0xff, 0xd8, 0xff]).buffer
+
+    const sql = (query: string, ...values: unknown[]) =>
+      env.DB.prepare(query)
+        .bind(...values)
+        .run()
+
+    /** An image of a tattoo, with its three stored files. */
+    async function addImage(id: string, projectId: string, status = 'ready') {
+      await sql(
+        `INSERT INTO images VALUES (?, 'reference', 'image/jpeg', 3, 3, 3, ?, '2027-01-04')`,
+        id,
+        status,
+      )
+      await sql('INSERT INTO project_images VALUES (?, ?)', id, projectId)
+      for (const variant of VARIANTS) await env.FILES.put(fileKey(id, variant), file)
+    }
+
+    /** A client with a tattoo, its final design, a session and a photo of it. */
+    async function withHistory(name: string, phone: string) {
+      const client = await create({ name, phone })
+      const project = `project-${client.id}`
+      await sql(
+        `INSERT INTO projects (id, client_id, created_at) VALUES (?, ?, '')`,
+        project,
+        client.id,
+      )
+      await sql(
+        `INSERT INTO appointments (id, project_id, starts_at, created_at)
+         VALUES (?, ?, '2027-01-04T16:00:00.000Z', '')`,
+        `appointment-${client.id}`,
+        project,
+      )
+      const images = [`design-${client.id}`, `photo-${client.id}`]
+      await addImage(images[0]!, project)
+      await addImage(images[1]!, project)
+      await sql(
+        'INSERT INTO appointment_images VALUES (?, ?)',
+        images[1],
+        `appointment-${client.id}`,
+      )
+      await sql('UPDATE projects SET final_image_id = ? WHERE id = ?', images[0], project)
+      return { ...client, project, images }
+    }
+
+    const TABLES = [
+      'clients',
+      'projects',
+      'appointments',
+      'images',
+      'project_images',
+      'appointment_images',
+    ]
+
+    const rows = () =>
+      Promise.all(
+        TABLES.map(async (table) => {
+          const row = await env.DB.prepare(`SELECT COUNT(*) AS total FROM ${table}`).first<{
+            total: number
+          }>()
+          return row!.total
+        }),
+      )
+
+    const storedFiles = async (ids: string[]) => {
+      const keys = ids.flatMap((id) => VARIANTS.map((variant) => fileKey(id, variant)))
+      const found = await Promise.all(keys.map((key) => env.FILES.get(key)))
+      return keys.filter((_, index) => found[index])
+    }
+
+    const remove = (id: string, bindings = env) => request(`/${id}`, { method: 'DELETE' }, bindings)
+
+    /** A file store that does something else before removing files. */
+    const beforeRemoving = (action: () => Promise<unknown>): ApiEnv => ({
+      ...env,
+      FILES: {
+        get: env.FILES.get.bind(env.FILES),
+        put: env.FILES.put.bind(env.FILES),
+        delete: async (keys) => {
+          await action()
+          return env.FILES.delete(keys)
+        },
+      },
+    })
+
+    it('says everything that would be removed, unfinished uploads too', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      await addImage('abandoned', client.project, 'pending')
+
+      const response = await request(`/${client.id}/deletion`)
+
+      expect(await response.json()).toEqual({ tattoos: 1, appointments: 1, images: 3 })
+      expect((await rows())[0]).toBe(1)
+    })
+
+    it('counts nothing for a client that does not exist', async () => {
+      expect((await request('/unknown/deletion')).status).toBe(404)
+    })
+
+    it.each([
+      ['an active', false],
+      ['an archived', true],
+    ])('removes %s client with everything of theirs', async (_, archived) => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      await addImage(`abandoned-${client.id}`, client.project, 'pending')
+      await send('PUT', `/${client.id}/archived`, { archived })
+
+      expect((await remove(client.id)).status).toBe(204)
+
+      expect((await request(`/${client.id}`)).status).toBe(404)
+      expect(await names()).toEqual([])
+      expect(await names('?q=lucia')).toEqual([])
+      expect(await rows()).toEqual([0, 0, 0, 0, 0, 0])
+      expect(await storedFiles([...client.images, `abandoned-${client.id}`])).toEqual([])
+    })
+
+    it('leaves the data and files of other clients', async () => {
+      const gone = await withHistory('Lucía', '600 11 22 33')
+      const kept = await withHistory('Marta', '600 44 55 66')
+
+      await remove(gone.id)
+
+      expect(await names()).toEqual(['Marta'])
+      expect(await rows()).toEqual([1, 1, 1, 2, 2, 1])
+      expect(await storedFiles(kept.images)).toHaveLength(6)
+    })
+
+    it('removes a client without anything else, and answers the same when repeated', async () => {
+      const client = await create()
+
+      expect((await remove(client.id)).status).toBe(204)
+      expect((await remove(client.id)).status).toBe(204)
+      expect(await rows()).toEqual([0, 0, 0, 0, 0, 0])
+    })
+
+    it('keeps the records when a file cannot be removed, so repeating it finishes', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      const failing = beforeRemoving(() => Promise.reject(new Error('R2 is down')))
+
+      expect((await remove(client.id, failing)).status).toBe(503)
+
+      expect(await rows()).toEqual([1, 1, 1, 2, 2, 1])
+      // Hidden, so an export does not require files that may be gone.
+      const listed = await app.request(
+        `http://localhost/api/projects/${client.project}/images`,
+        {},
+        env,
+      )
+      expect(await listed.json()).toEqual([])
+      expect((await remove(client.id)).status).toBe(204)
+      expect(await rows()).toEqual([0, 0, 0, 0, 0, 0])
+      expect(await storedFiles(client.images)).toEqual([])
+    })
+
+    it('still states the images after a failed deletion', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      const failing = beforeRemoving(() => Promise.reject(new Error('R2 is down')))
+      expect((await remove(client.id, failing)).status).toBe(503)
+
+      const response = await request(`/${client.id}/deletion`)
+
+      expect(await response.json()).toEqual({ tattoos: 1, appointments: 1, images: 2 })
+    })
+
+    it('does not leave behind an image added while it was deleting', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      let added = false
+      const racing = beforeRemoving(async () => {
+        if (added) return
+        added = true
+        await addImage('late', client.project)
+      })
+
+      expect((await remove(client.id, racing)).status).toBe(503)
+      expect((await remove(client.id)).status).toBe(204)
+
+      expect(await rows()).toEqual([0, 0, 0, 0, 0, 0])
+      expect(await storedFiles([...client.images, 'late'])).toEqual([])
+    })
+
+    it('removes a file stored while it was deleting', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      const racing: ApiEnv = {
+        ...env,
+        DB: {
+          prepare: (query) => env.DB.prepare(query),
+          batch: async (statements) => {
+            await env.FILES.put(fileKey(client.images[0]!, 'original'), file)
+            return env.DB.batch(statements)
+          },
+        },
+      }
+
+      expect((await remove(client.id, racing)).status).toBe(204)
+
+      expect(await storedFiles(client.images)).toEqual([])
+    })
+
+    it('does not keep a file that arrives after its client is deleted', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      await addImage('uploading', client.project, 'pending')
+      await env.FILES.delete(VARIANTS.map((variant) => fileKey('uploading', variant)))
+      // The deletion happens while the file is on its way to the store.
+      const racing: ApiEnv = {
+        ...env,
+        FILES: {
+          get: env.FILES.get.bind(env.FILES),
+          delete: env.FILES.delete.bind(env.FILES),
+          put: async (key, value, options) => {
+            await remove(client.id)
+            return env.FILES.put(key, value, options)
+          },
+        },
+      }
+
+      const response = await app.request(
+        'http://localhost/api/images/uploading/original',
+        { method: 'PUT', body: file },
+        racing,
+      )
+
+      expect(response.status).toBe(404)
+      expect(await storedFiles(['uploading'])).toEqual([])
+    })
   })
 })

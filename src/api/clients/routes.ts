@@ -9,6 +9,7 @@ import {
 import type { ApiEnv } from '../access'
 import { isJson, readJson } from '../json'
 import { COVER_IMAGE } from '../projects/covers'
+import { clientContents, deleteClient } from './deletion'
 
 interface ClientRow extends ClientData {
   id: string
@@ -78,6 +79,18 @@ clients.get('/', async (c) => {
 clients.get('/:id', async (c) => {
   const client = await findClient(c.env, c.req.param('id'))
   return client ? c.json(client) : c.json({ error: 'not_found' }, 404)
+})
+
+clients.get('/:id/deletion', async (c) => {
+  const client = await findClient(c.env, c.req.param('id'))
+  if (!client) return c.json({ error: 'not_found' }, 404)
+  return c.json(await clientContents(c.env, client.id))
+})
+
+/** For good, active or archived. Repeating it answers the same, and finishes a failed one. */
+clients.delete('/:id', async (c) => {
+  await deleteClient(c.env, c.req.param('id'))
+  return c.body(null, 204)
 })
 
 clients.post('/', async (c) => {

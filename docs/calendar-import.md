@@ -35,6 +35,7 @@ with fictitious entries to try is in [examples/calendar.ics](examples/calendar.i
 - The same phone and name is the same client. Entries of a client with the same description are sessions of one
   tattoo; without a description each one gets a blank tattoo.
 - Appointments are saved as pending and without price, past ones too.
-- Importing the same file again adds nothing: each appointment's id comes from its event.
+- Importing the same file again adds nothing: each appointment's id comes from its event. Appointments deleted
+  since are the exception, and come back.
 
 If the connection is lost, the import stops; tapping **Importar** again continues it.
