@@ -36,8 +36,12 @@ The title and the description decide, ignoring case and accents. Only whole word
 | `reservation`, even next to a tattoo  | Listed with the reason and not imported             |
 | Neither                               | Listed unticked; tick it to import it               |
 
-`reserva` leaves nothing out: it may be the deposit of a real appointment. These words have **not** been
-checked against real event titles.
+`reserva` leaves nothing out: it may be the deposit of a real appointment.
+
+Checked on 2026-12-29 against one real export: its tattoo events that name it say `tattoo`, `tatuaje` or
+`tatto`, and the reservations to leave out say `reservation`. That calendar also holds personal events, and some
+appointments only name the person: those have to be ticked by hand. A word such as `repaso` stays in the client
+name, to be corrected in the preview.
 
 ## What is saved
 
