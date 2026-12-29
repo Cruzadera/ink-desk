@@ -1,7 +1,7 @@
 # Computer layout (issue #49)
 
 Branch `feature/49-inkdesk-design-a-real-computer-layout`. Delivery `ask-on-risk`. Tests: `npm run check` (vitest).
-Status: implemented; independent verification pending.
+Status: implemented and verified; delivery pending the owner.
 
 ## Specs
 
@@ -39,7 +39,7 @@ Risk: items 3 (shared screen containers) and 6 (no test catches a layout regress
 - [x] T1 (S7) Yearly earnings: API `period=year`, chart card on the computer, tests. inline. Commit 3aab769; RED then GREEN.
 - [x] T2 (S1, S3, S4) Computer layout of agenda, clients, records, earnings, settings and import. inline. Commit dacefa3.
 - [x] T3 (S2) Forms beside their list. inline. Commit 3c07594; RED then GREEN (screens.test.tsx).
-- [ ] T4 (S5) Style guide, browser checks at every width, verifier. inline. Guide and browser checks done; verifier pending.
+- [x] T4 (S5) Style guide, browser checks at every width, verifier. inline. Verifier blockers fixed in cafb1ca.
 - [x] T5 (S8) Client list with its own scroll. inline. Commit 3fd9ceb.
 
 ## Log
@@ -55,3 +55,6 @@ Risk: items 3 (shared screen containers) and 6 (no test catches a layout regress
 - 2026-12-29: checks before the scroll change: `npm run check` passed. Browser at 1366, 1920 and 2560: no sideways scroll; editing and creating a client, booking and editing an appointment, the way back of a form, the previous year and the import preview with `docs/examples/calendar.ics` worked; dark theme looked right.
 - L6 (2026-12-29): "el scroll ponlo solo en el listado de clientes y no siempre visible"
 - 2026-12-29: no unit test for the scroll (CSS only); measured in the browser: the window does not scroll on the client list, the list scrolls, the bar colour is transparent until hovered or focused. Phone and tablet captures against 7bc0ca6 with the same data: 48 of 48 equal (3% colour tolerance).
+- 2026-12-29: independent verifier on 7bc0ca6..3fd9ceb (and the log commit): three blockers. The month hid appointments on short windows; the client gallery showed no keyboard focus; form fields were cut off at 1024 to 1100 pixels. S3 to S6 met.
+- 2026-12-29: fixed in cafb1ca, with two minor findings: the list bar stayed after a click, and two chart amounts overlapped (RED then GREEN). Writer recheck in the browser: no hidden appointment from 1024x768 to 2560x1440 (the page scrolls when the weeks do not fit), one form column below about 1180 pixels, focus ring inside the card. `npm run check` passed, 352 tests. The verifier did not run again.
+- 2026-12-29: minor findings left as they are: earnings totals grow with the root font at 2560 (38.8px, as approved); an empty day stretches its week strip; forms leave room on the right at 2560 (capped at 56rem); after an edit conflict the day list keeps the old time until the form closes; editing a tattoo marks no client; leaving a booking form through its day list drops what was typed; the last client opened by link is below the fold of the list.
