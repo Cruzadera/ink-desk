@@ -992,6 +992,12 @@ label {
   resize: vertical;
 }
 
+/* Sits under its field: the form gap would detach it. */
+.field-error {
+  margin: -0.625rem 0 0;
+  font-size: 0.875rem;
+}
+
 .field.search {
   padding: 1rem 1.25rem;
 }

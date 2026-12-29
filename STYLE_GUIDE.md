@@ -92,6 +92,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
   (cancelling) sit in its menu.
 - A change refused because another device saved first shows what is stored, and keeps what was typed.
 - The client record lists every appointment, newest first.
+- A phone field takes no more digits than a number can have. Its error sits under it, and appears
+  on leaving it, on saving, or once no more digits fit, not while the number is being typed.
 - On a computer the client list and the open client are visible together.
 - The agenda has day, week and month views, switched above their content; the selected one is
   marked in ink. Each moves by its own period.
