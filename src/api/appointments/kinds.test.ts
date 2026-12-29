@@ -207,6 +207,30 @@ describe('one-session and several-session tattoos', () => {
     expect(await response.json()).toMatchObject({ multiSession: false, bookable: false })
   })
 
+  it('numbers the sessions by date, without counting the cancelled ones', async () => {
+    const later = await book({ multiSession: true, date: '2027-03-01' })
+    expect(later.sessionNumber).toBe(1)
+    const { projectId } = later
+    const cancelled = (await (await again(projectId, { date: '2027-01-01' })).json()) as Appointment
+    const first = (await (await again(projectId, { date: '2027-02-01' })).json()) as Appointment
+    await put(cancelled, { date: '2027-01-01', status: 'cancelled' })
+
+    const numbers = async (path: string) =>
+      (await read<Appointment[]>(path)).map(({ id, sessionNumber }) => [id, sessionNumber])
+
+    expect(await numbers('/appointments?clientId=client-1')).toEqual([
+      [later.id, 2],
+      [first.id, 1],
+      [cancelled.id, null],
+    ])
+    expect(await numbers('/appointments?from=2027-03-01&to=2027-03-01')).toEqual([[later.id, 2]])
+    expect(await read(`/appointments/${later.id}`)).toMatchObject({ sessionNumber: 2 })
+  })
+
+  it('does not number the appointment of a one-session tattoo', async () => {
+    expect((await book()).sessionNumber).toBeNull()
+  })
+
   it('creates tattoos of either kind and lists whether they can be booked', async () => {
     await send('POST', '/projects', { clientId: 'client-1', multiSession: true })
     await book()

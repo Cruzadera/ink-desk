@@ -82,6 +82,7 @@ describe('appointments', () => {
       clientName: 'Lucía',
       projectDescription: 'Golondrina',
       multiSession: false,
+      sessionNumber: null,
       startsAt: '2027-01-04T16:00:00.000Z',
       priceCents: null,
       status: 'pending',

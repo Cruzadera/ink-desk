@@ -25,8 +25,10 @@ export const APPOINTMENT_FAILURES: Record<Failure | 'one-session', string> = {
   error: 'No hay conexión con el servidor. Inténtalo de nuevo.',
 }
 
-export const tattooTitle = (appointment: Appointment) =>
-  appointment.projectDescription || 'Tatuaje sin descripción'
+/** The tattoo of an appointment, with its session number if it has several. */
+export const tattooTitle = ({ projectDescription, sessionNumber }: Appointment) =>
+  (projectDescription || 'Tatuaje sin descripción') +
+  (sessionNumber === null ? '' : ` · Sesión ${sessionNumber}`)
 
 interface RecordProps {
   appointment: Appointment

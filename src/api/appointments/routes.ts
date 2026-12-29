@@ -16,7 +16,12 @@ import { takenBy } from '../projects/kind'
 const SELECT = `SELECT a.id, a.project_id AS projectId, projects.client_id AS clientId,
   c.name AS clientName, projects.description AS projectDescription,
   projects.multi_session AS multiSession, a.starts_at AS startsAt,
-  a.price_cents AS priceCents, a.status, a.notes, a.version, ${COVER_IMAGE} AS coverImageId
+  a.price_cents AS priceCents, a.status, a.notes, a.version, ${COVER_IMAGE} AS coverImageId,
+  CASE WHEN projects.multi_session = 1 AND a.status != 'cancelled' THEN
+    (SELECT COUNT(*) FROM appointments s
+     WHERE s.project_id = a.project_id AND s.status != 'cancelled'
+       AND (s.starts_at, s.created_at, s.id) <= (a.starts_at, a.created_at, a.id))
+  END AS sessionNumber
   FROM appointments a
   JOIN projects ON projects.id = a.project_id
   JOIN clients c ON c.id = projects.client_id`

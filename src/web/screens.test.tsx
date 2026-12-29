@@ -149,6 +149,7 @@ const appointment = {
   version: 1,
   coverImageId: null,
   multiSession: false,
+  sessionNumber: null,
 }
 
 it('shows a saved appointment with its client, tattoo and price', () => {
@@ -325,6 +326,7 @@ const session: Appointment = {
   version: 1,
   coverImageId: null,
   multiSession: false,
+  sessionNumber: null,
 }
 
 describe('one-session and several-session tattoos', () => {
@@ -351,6 +353,23 @@ describe('one-session and several-session tattoos', () => {
 
     expect(markup).toContain('una sola sesión')
     expect(markup).not.toContain('Guardar cita')
+  })
+
+  it('shows the number of a session wherever its tattoo is named', () => {
+    const second = { ...session, multiSession: true, sessionNumber: 2 }
+    const views = [
+      <AgendaView date="2027-01-04" today="2027-01-04" appointments={[second]} />,
+      <AgendaView view="week" date="2027-01-04" today="2027-01-04" appointments={[second]} />,
+      <AppointmentRecord appointment={second} />,
+      <AppointmentHistory appointments={[second]} />,
+    ]
+
+    for (const view of views) {
+      expect(renderToStaticMarkup(view)).toContain('Golondrina · Sesión 2')
+    }
+    expect(renderToStaticMarkup(<AppointmentRecord appointment={session} />)).not.toContain(
+      'Sesión 2',
+    )
   })
 
   it('chooses the kind of a new tattoo when booking it', () => {

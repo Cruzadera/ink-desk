@@ -96,6 +96,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 - The client record lists every appointment, newest first.
 - A tattoo of one session that has its appointment offers no other booking: its record says how
   to add one, and the booking form does not list it.
+- An appointment of a tattoo with several sessions shows its number after the tattoo's name
+  ("Golondrina · Sesión 2"). The month view names no tattoos.
 - A phone field takes no more digits than a number can have. Its error sits under it, and appears
   on leaving it, on saving, or once no more digits fit, not while the number is being typed.
 - The agenda has day, week and month views, switched above their content; the selected one is
