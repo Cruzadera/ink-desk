@@ -5,7 +5,7 @@ import { app } from '../../api/app'
 import type { ApiEnv } from '../../api/access'
 import type { Appointment } from '../../shared/appointments'
 import { loadExisting, saveEntries } from './api'
-import { accepted, readDrafts, review, type Draft } from './plan'
+import { accepted, readDrafts, review, type Draft, type State } from './plan'
 
 const example = () => readFile('docs/examples/calendar.ics', 'utf8')
 
@@ -315,6 +315,132 @@ describe('calendar import', () => {
 
     expect([await count('clients'), await count('projects')]).toEqual([1, 1])
     expect(await count('appointments')).toBe(2)
+  })
+
+  describe('entries that would share a tattoo', () => {
+    /** Lucía's swallow, noted on two days. */
+    async function swallows(change: Partial<Draft> = {}) {
+      const [first] = await only('Lucía Ficticia')
+      return [
+        first!,
+        { ...first!, id: crypto.randomUUID(), date: '2027-02-01', ...change },
+      ] as Draft[]
+    }
+
+    const tattoos = () =>
+      rows(`SELECT p.multi_session AS multi, COUNT(a.id) AS appointments FROM projects p
+        LEFT JOIN appointments a ON a.project_id = p.id GROUP BY p.id ORDER BY appointments`)
+
+    const stored = async (multi: number, status?: string) => {
+      await env.DB.prepare(
+        "INSERT INTO clients (id, name, phone, created_at) VALUES ('c', 'Lucía Ficticia', '+34600112233', '')",
+      ).run()
+      await env.DB.prepare(
+        `INSERT INTO projects (id, client_id, description, multi_session, created_at)
+         VALUES ('p', 'c', 'Golondrina en el antebrazo', ?, '')`,
+      )
+        .bind(multi)
+        .run()
+      if (!status) return
+      await env.DB.prepare(
+        `INSERT INTO appointments (id, project_id, starts_at, status, created_at)
+         VALUES ('old', 'p', '2026-12-01T10:00:00.000Z', ?, '')`,
+      )
+        .bind(status)
+        .run()
+    }
+
+    /** Saves the preview as it is, keeping them together or apart. */
+    async function importChoosing(drafts: Draft[], apart: boolean) {
+      const states = await preview(drafts)
+      const separate = Object.fromEntries(
+        states.flatMap((state) =>
+          state.kind === 'ready' && state.tattoo ? [[state.tattoo.key, apart]] : [],
+        ),
+      )
+      return saveEntries(accepted(drafts, states, {}, separate))
+    }
+
+    it('are told apart from the rest of the preview', async () => {
+      const [first, second] = await swallows({ name: 'lucia ficticia', phone: '' })
+      const other = { ...first!, id: crypto.randomUUID(), date: '2027-03-01', description: 'Rosa' }
+
+      const states = await preview([first!, second!, other])
+
+      const tattoo = { key: expect.any(String), stored: false }
+      expect(states).toMatchObject([{ tattoo }, { tattoo }, { kind: 'ready' }])
+      expect(states[2]).not.toHaveProperty('tattoo')
+      const [one, two] = states as Extract<State, { kind: 'ready' }>[]
+      expect(one!.tattoo!.key).toBe(two!.tattoo!.key)
+    })
+
+    it('are not those of two clients with the same description', async () => {
+      const states = await preview(await swallows({ name: 'Vera', phone: '633445566' }))
+
+      for (const state of states) expect(state).not.toHaveProperty('tattoo')
+    })
+
+    it('include one of a stored tattoo with an appointment, unless it is cancelled', async () => {
+      await stored(0, 'pending')
+      const drafts = (await swallows()).slice(0, 1)
+
+      expect((await preview(drafts))[0]).toMatchObject({ tattoo: { stored: true } })
+
+      await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run()
+      expect((await preview(drafts))[0]).not.toHaveProperty('tattoo')
+    })
+
+    it('are saved as sessions of one tattoo unless chosen otherwise', async () => {
+      await importAll(await swallows())
+
+      expect(await tattoos()).toEqual([{ multi: 1, appointments: 2 }])
+    })
+
+    it('are saved as separate one-session tattoos when chosen', async () => {
+      const results = await importChoosing(await swallows(), true)
+
+      expect(results.map((result) => result.outcome)).toEqual(['saved', 'saved'])
+      expect(await tattoos()).toEqual([
+        { multi: 0, appointments: 1 },
+        { multi: 0, appointments: 1 },
+      ])
+    })
+
+    it('make the tattoo one of several sessions even if only one is ticked', async () => {
+      const drafts = await swallows()
+
+      await saveEntries(accepted(drafts, await preview(drafts), { [drafts[1]!.id]: false }))
+
+      expect(await tattoos()).toEqual([{ multi: 1, appointments: 1 }])
+    })
+
+    it('join the stored tattoo as sessions, which becomes one of several', async () => {
+      await stored(0, 'completed')
+
+      await importChoosing(await only('Lucía Ficticia'), false)
+
+      expect(await tattoos()).toEqual([{ multi: 1, appointments: 3 }])
+    })
+
+    it('leave the stored tattoo as it was when kept apart', async () => {
+      await stored(0, 'completed')
+
+      await importChoosing(await swallows(), true)
+
+      expect(await tattoos()).toEqual([
+        { multi: 0, appointments: 1 },
+        { multi: 0, appointments: 1 },
+        { multi: 0, appointments: 1 },
+      ])
+    })
+
+    it('book a stored tattoo without appointments as it is, when there is only one', async () => {
+      await stored(0)
+
+      await importAll((await swallows()).slice(0, 1))
+
+      expect(await tattoos()).toEqual([{ multi: 0, appointments: 1 }])
+    })
   })
 
   it('lists an appointment with the same start instead of saving it', async () => {

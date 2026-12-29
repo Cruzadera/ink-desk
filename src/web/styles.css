@@ -1765,6 +1765,15 @@ label {
   overflow-wrap: anywhere;
 }
 
+/* The entries that would share a tattoo, under the choice for them. */
+.import-rows li.import-shared {
+  border-inline-start: 3px solid var(--ink);
+}
+
+.import-tattoo {
+  grid-column: 1 / -1;
+}
+
 .import-tick {
   display: flex;
   align-items: center;

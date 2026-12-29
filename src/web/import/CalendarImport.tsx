@@ -3,9 +3,11 @@ import { BackTitle } from '../router'
 import { loadExisting, saveEntries, type Outcome } from './api'
 import {
   accepted,
+  grouped,
   hasWarning,
   readDrafts,
   review,
+  tattooKeys,
   type Draft,
   type Existing,
   type State,
@@ -17,6 +19,8 @@ interface Loaded {
   existing: Existing
   /** Set when the file is read, so rows do not move while they are corrected. */
   order: number[]
+  /** That order with the entries of one tattoo together, set again when a field is left. */
+  arranged: number[]
 }
 
 const PROBLEMS: Record<Exclude<Outcome, 'saved' | 'already'>, string> = {
@@ -38,6 +42,7 @@ const rank = (state: State) => {
 export function CalendarImport() {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [choices, setChoices] = useState<Record<string, boolean>>({})
+  const [separate, setSeparate] = useState<Record<string, boolean>>({})
   const [message, setMessage] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -48,6 +53,7 @@ export function CalendarImport() {
     if (!file) return
     setLoaded(null)
     setChoices({})
+    setSeparate({})
     setMessage([])
     let drafts: Draft[]
     try {
@@ -77,11 +83,21 @@ export function CalendarImport() {
             `${drafts[b]!.date} ${drafts[b]!.time}`,
           ),
       )
-    setLoaded({ drafts, existing: existing.value, order })
+    const arranged = grouped(order, tattooKeys(states))
+    setLoaded({ drafts, existing: existing.value, order, arranged })
   }
 
   const states = loaded ? review(loaded.drafts, loaded.existing) : []
-  const entries = loaded ? accepted(loaded.drafts, states, choices) : []
+  const entries = loaded ? accepted(loaded.drafts, states, choices, separate) : []
+
+  const arrange = () =>
+    setLoaded(
+      (current) =>
+        current && {
+          ...current,
+          arranged: grouped(current.order, tattooKeys(review(current.drafts, current.existing))),
+        },
+    )
 
   async function save() {
     if (!loaded) return
@@ -99,6 +115,7 @@ export function CalendarImport() {
     const existing = await loadExisting(loaded.drafts)
     if (existing.kind === 'loaded') setLoaded({ ...loaded, existing: existing.value })
     setChoices({})
+    setSeparate({})
     setMessage([`Importadas: ${appointmentCount(saved)}.`, ...problems])
     setBusy(false)
   }
@@ -142,8 +159,11 @@ export function CalendarImport() {
             <ImportPreview
               drafts={loaded.drafts}
               states={states}
-              order={loaded.order}
+              order={loaded.arranged}
               choices={choices}
+              separate={separate}
+              onSettle={arrange}
+              onSeparate={(key, apart) => setSeparate({ ...separate, [key]: apart })}
               busy={busy}
               onEdit={(id, change) =>
                 setLoaded({

@@ -81,16 +81,18 @@ async function saveEntry(entry: Accepted, added: Map<string, Client>): Promise<O
     : await clientByName(name, allowSharedName, added)
   if (client.kind !== 'saved') return client.kind
 
-  // Sessions with the same description are of one tattoo; without one, each gets its own.
+  // Sessions with the same description are of one tattoo, unless kept apart; without one, each
+  // gets its own.
   const description = draft.description.trim()
+  const sessions = entry.tattoo === 'sessions'
   let projectId: string | undefined
-  if (description) {
+  if (description && entry.tattoo !== 'separate') {
     const projects = await listProjects(client.client.id)
     if (projects.kind !== 'loaded') return projects.kind
     const matches = projects.value.filter((own) => sameName(own.description, description))
     const own = matches.find((match) => match.multiSession) ?? matches[0]
-    // A one-session tattoo that already has its appointment becomes one of several.
-    if (own && !own.bookable) {
+    // One of one session becomes one of several if chosen, or if it has its appointment already.
+    if (own && !own.multiSession && (sessions || !own.bookable)) {
       const changed = await updateProject(own.id, { ...own, multiSession: true })
       if (changed.kind !== 'saved')
         return changed.kind === 'several-sessions' ? 'error' : changed.kind
@@ -107,7 +109,7 @@ async function saveEntry(entry: Accepted, added: Map<string, Client>): Promise<O
     allowSameStart,
     ...(projectId
       ? { projectId }
-      : { clientId: client.client.id, description, multiSession: false }),
+      : { clientId: client.client.id, description, multiSession: sessions }),
   })
   return result.kind === 'already-saved' ? 'already' : result.kind
 }

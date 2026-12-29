@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { matchRoute } from '../routes'
-import type { Draft, State } from './plan'
+import { grouped, type Draft, type State } from './plan'
 import { ImportPreview } from './views'
 
 const draft: Draft = {
@@ -22,8 +22,11 @@ const view = (state: State, change: Partial<Draft> = {}) =>
       states={[state]}
       order={[0]}
       choices={{}}
+      separate={{}}
       onEdit={() => {}}
+      onSettle={() => {}}
       onTick={() => {}}
+      onSeparate={() => {}}
     />,
   )
 
@@ -57,6 +60,70 @@ describe('calendar import preview', () => {
   })
 
   const ready = { kind: 'ready', sameStart: [], sharedPhone: [] } as const
+
+  it('shows together the entries of one tattoo, with the choice for them', () => {
+    const tattoo = { key: 'swallow', stored: false }
+    const drafts = ['one', 'two', 'three'].map((id) => ({
+      ...draft,
+      id,
+      description: id === 'two' ? 'Rosa' : 'Golondrina',
+    }))
+    const markup = renderToStaticMarkup(
+      <ImportPreview
+        drafts={drafts}
+        states={[
+          { kind: 'ready', sameStart: [], sharedPhone: [], tattoo },
+          ready as unknown as State,
+          { kind: 'ready', sameStart: [], sharedPhone: [], tattoo },
+        ]}
+        order={grouped([0, 1, 2], [tattoo.key, undefined, tattoo.key])}
+        choices={{}}
+        separate={{ swallow: true }}
+        onEdit={() => {}}
+        onSettle={() => {}}
+        onTick={() => {}}
+        onSeparate={() => {}}
+      />,
+    )
+
+    expect(grouped([0, 1, 2], [tattoo.key, undefined, tattoo.key])).toEqual([0, 2, 1])
+    expect(markup.match(/Guardar como/g)).toHaveLength(1)
+    expect(markup).toContain('2 citas de este archivo')
+    expect(markup).toContain('Sesiones de un tatuaje')
+    expect(markup).toMatch(/<option value="separate" selected="">Tatuajes separados/)
+    expect(markup.indexOf('Guardar como')).toBeLessThan(markup.indexOf('value="Golondrina"'))
+    expect(markup.lastIndexOf('value="Golondrina"')).toBeLessThan(markup.indexOf('value="Rosa"'))
+  })
+
+  it('heads a tattoo once, even before its rows are brought together', () => {
+    const shared = { ...ready, sameStart: [], sharedPhone: [], tattoo: { key: 'a', stored: false } }
+    const markup = renderToStaticMarkup(
+      <ImportPreview
+        drafts={['one', 'two', 'three'].map((id) => ({ ...draft, id }))}
+        states={[shared, ready as unknown as State, shared]}
+        order={[0, 1, 2]}
+        choices={{}}
+        separate={{}}
+        onEdit={() => {}}
+        onSettle={() => {}}
+        onTick={() => {}}
+        onSeparate={() => {}}
+      />,
+    )
+
+    expect(markup.match(/Guardar como/g)).toHaveLength(1)
+  })
+
+  it('says when the tattoo is already stored', () => {
+    const markup = view({
+      kind: 'ready',
+      sameStart: [],
+      sharedPhone: [],
+      tattoo: { key: 'swallow', stored: true },
+    })
+
+    expect(markup).toContain('Ya hay un tatuaje así con citas.')
+  })
 
   it('asks for the phone as optional', () => {
     expect(view({ ...ready, sameStart: [], sharedPhone: [] })).toContain('Teléfono (opcional)')
