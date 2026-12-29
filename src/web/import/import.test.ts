@@ -5,7 +5,7 @@ import { app } from '../../api/app'
 import type { ApiEnv } from '../../api/access'
 import type { Appointment } from '../../shared/appointments'
 import { loadExisting, saveEntries } from './api'
-import { accepted, readDrafts, review, type Draft, type State } from './plan'
+import { accepted, linkClient, readDrafts, review, type Draft, type State } from './plan'
 
 const example = () => readFile('docs/examples/calendar.ics', 'utf8')
 
@@ -77,28 +77,28 @@ describe('calendar import', () => {
     const lucia = {
       name: 'Lucía Ficticia',
       phone: '+34600112233',
-      description: 'Golondrina en el antebrazo',
+      description: 'Tatuaje de golondrina en el antebrazo',
     }
     expect(await appointments()).toEqual([
       { ...lucia, ...pending, startsAt: '2027-01-11T16:00:00.000Z' },
       {
         name: 'Marco Prueba',
         phone: '+34611223344',
-        description: '',
+        description: 'tattoo',
         ...pending,
         startsAt: '2027-01-15T09:30:00.000Z',
       },
       {
         name: 'Iker Demo',
         phone: '',
-        description: 'Falta el teléfono',
+        description: 'Tatuaje de ancla, falta el teléfono',
         ...pending,
         startsAt: '2027-01-20T17:00:00.000Z',
       },
       {
         name: 'Nora Ejemplo',
         phone: '+34622334455',
-        description: 'Rosa en el hombro, línea fina',
+        description: 'Tatuaje de rosa en el hombro, línea fina',
         ...pending,
         startsAt: '2027-03-28T15:00:00.000Z',
       },
@@ -113,6 +113,19 @@ describe('calendar import', () => {
     expect(states.slice(4)).toEqual([
       { kind: 'ready', sameStart: [], sharedPhone: [] },
       { kind: 'skipped', reason: 'all-day' },
+      { kind: 'skipped', reason: 'reservation' },
+      { kind: 'ready', sameStart: [], sharedPhone: [] },
+    ])
+  })
+
+  it('saves an entry that says neither word only once it is ticked', async () => {
+    const drafts = await only('Dani Ejemplo')
+    const states = await preview(drafts)
+
+    expect(accepted(drafts, states, {})).toEqual([])
+    await saveEntries(accepted(drafts, states, { [drafts[0]!.id]: true }))
+    expect(await appointments()).toMatchObject([
+      { name: 'Dani Ejemplo', description: 'Luna en el tobillo' },
     ])
   })
 
@@ -281,7 +294,7 @@ describe('calendar import', () => {
     const again = await readDrafts(await example())
     const results = await saveEntries(
       again
-        .filter((draft) => !draft.skipped)
+        .filter((draft) => draft.tattoo && !draft.skipped)
         .map((draft) => ({
           draft,
           allowSameStart: true,
@@ -308,7 +321,7 @@ describe('calendar import', () => {
       "INSERT INTO clients (id, name, phone, created_at) VALUES ('c', 'lucia ficticia', '+34600112233', '')",
     ).run()
     await env.DB.prepare(
-      "INSERT INTO projects (id, client_id, description, created_at) VALUES ('p', 'c', 'Golondrina en el antebrazo', '')",
+      "INSERT INTO projects (id, client_id, description, created_at) VALUES ('p', 'c', 'Tatuaje de golondrina en el antebrazo', '')",
     ).run()
 
     await importAll(await only('Lucía Ficticia'))
@@ -337,7 +350,7 @@ describe('calendar import', () => {
       ).run()
       await env.DB.prepare(
         `INSERT INTO projects (id, client_id, description, multi_session, created_at)
-         VALUES ('p', 'c', 'Golondrina en el antebrazo', ?, '')`,
+         VALUES ('p', 'c', 'Tatuaje de golondrina en el antebrazo', ?, '')`,
       )
         .bind(multi)
         .run()
@@ -355,7 +368,7 @@ describe('calendar import', () => {
       const states = await preview(drafts)
       const separate = Object.fromEntries(
         states.flatMap((state) =>
-          state.kind === 'ready' && state.tattoo ? [[state.tattoo.key, apart]] : [],
+          state.kind === 'ready' && state.sharedTattoo ? [[state.sharedTattoo.key, apart]] : [],
         ),
       )
       return saveEntries(accepted(drafts, states, {}, separate))
@@ -367,27 +380,27 @@ describe('calendar import', () => {
 
       const states = await preview([first!, second!, other])
 
-      const tattoo = { key: expect.any(String), stored: false }
-      expect(states).toMatchObject([{ tattoo }, { tattoo }, { kind: 'ready' }])
-      expect(states[2]).not.toHaveProperty('tattoo')
+      const sharedTattoo = { key: expect.any(String), stored: false }
+      expect(states).toMatchObject([{ sharedTattoo }, { sharedTattoo }, { kind: 'ready' }])
+      expect(states[2]).not.toHaveProperty('sharedTattoo')
       const [one, two] = states as Extract<State, { kind: 'ready' }>[]
-      expect(one!.tattoo!.key).toBe(two!.tattoo!.key)
+      expect(one!.sharedTattoo!.key).toBe(two!.sharedTattoo!.key)
     })
 
     it('are not those of two clients with the same description', async () => {
       const states = await preview(await swallows({ name: 'Vera', phone: '633445566' }))
 
-      for (const state of states) expect(state).not.toHaveProperty('tattoo')
+      for (const state of states) expect(state).not.toHaveProperty('sharedTattoo')
     })
 
     it('include one of a stored tattoo with an appointment, unless it is cancelled', async () => {
       await stored(0, 'pending')
       const drafts = (await swallows()).slice(0, 1)
 
-      expect((await preview(drafts))[0]).toMatchObject({ tattoo: { stored: true } })
+      expect((await preview(drafts))[0]).toMatchObject({ sharedTattoo: { stored: true } })
 
       await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run()
-      expect((await preview(drafts))[0]).not.toHaveProperty('tattoo')
+      expect((await preview(drafts))[0]).not.toHaveProperty('sharedTattoo')
     })
 
     it('are saved as sessions of one tattoo unless chosen otherwise', async () => {
@@ -434,6 +447,18 @@ describe('calendar import', () => {
       ])
     })
 
+    it('include one linked to the client of a stored tattoo with an appointment', async () => {
+      await stored(0, 'pending')
+      const [first] = (await swallows()).slice(0, 1)
+      const other = { ...first!, name: 'Lu', phone: '' }
+
+      const drafts = linkClient([other], other.id, 'c')
+
+      expect((await preview(drafts))[0]).toMatchObject({ sharedTattoo: { stored: true } })
+      await saveEntries(accepted(drafts, await preview(drafts), { [other.id]: true }))
+      expect(await tattoos()).toEqual([{ multi: 1, appointments: 2 }])
+    })
+
     it('book a stored tattoo without appointments as it is, when there is only one', async () => {
       await stored(0)
 
@@ -478,7 +503,14 @@ describe('calendar import', () => {
     const drafts = await only('Nora Ejemplo')
 
     const states = await preview(drafts)
-    expect(states).toEqual([{ kind: 'ready', sameStart: [], sharedPhone: ['Vera'] }])
+    expect(states).toEqual([
+      {
+        kind: 'ready',
+        sameStart: [],
+        sharedPhone: ['Vera'],
+        matches: [{ id: 'c', name: 'Vera', phone: '+34622334455' }],
+      },
+    ])
     const refused = await saveEntries([
       { draft: drafts[0]!, allowSameStart: false, allowSharedPhone: false, allowSharedName: false },
     ])
@@ -510,5 +542,95 @@ describe('calendar import', () => {
       'startsAt'
     >[]
     expect(saved!.startsAt).toBe('2027-11-01T16:00:00.000Z')
+  })
+
+  const calendar = (...titles: string[]) =>
+    readDrafts(
+      [
+        'BEGIN:VCALENDAR',
+        ...titles.flatMap((title, index) => [
+          'BEGIN:VEVENT',
+          `UID:link-${index}`,
+          `DTSTART:2027020${index + 1}T100000Z`,
+          `SUMMARY:${title}`,
+          'END:VEVENT',
+        ]),
+        'END:VCALENDAR',
+      ].join('\r\n'),
+    )
+
+  const booked = () =>
+    rows(`SELECT c.id FROM appointments a JOIN projects p ON p.id = a.project_id
+      JOIN clients c ON c.id = p.client_id ORDER BY a.starts_at`)
+
+  const angel = { id: 'angel', name: 'Ángel Pérez Salas', phone: '+34699000111' }
+
+  it('offers the clients whose name holds the whole name of the entry', async () => {
+    await insertClient(angel.id, angel.name, angel.phone)
+    await insertClient('angela', 'Angela Ruiz')
+    const drafts = await calendar('tattoo angel')
+
+    const states = await preview(drafts)
+
+    expect(states).toEqual([{ kind: 'ready', sameStart: [], sharedPhone: [], matches: [angel] }])
+    expect(accepted(drafts, states, {})).toEqual([])
+  })
+
+  it('saves under the chosen client every entry of that name', async () => {
+    await insertClient(angel.id, angel.name, angel.phone)
+    const drafts = await calendar('tattoo angel', 'Angel tattoo', 'tattoo bea')
+
+    const linked = linkClient(drafts, drafts[0]!.id, angel.id)
+
+    expect(linked.map((draft) => draft.link)).toEqual([angel.id, angel.id, undefined])
+    await importAll(linked.slice(0, 2))
+    expect(await booked()).toEqual([{ id: angel.id }, { id: angel.id }])
+    expect(await count('clients')).toBe(1)
+  })
+
+  it('creates a new client when the entry is ticked without linking it', async () => {
+    await insertClient(angel.id, angel.name, angel.phone)
+    const drafts = await calendar('tattoo angel')
+
+    await saveEntries(accepted(drafts, await preview(drafts), { [drafts[0]!.id]: true }))
+
+    expect(await rows('SELECT name FROM clients ORDER BY name')).toEqual([
+      { name: 'angel' },
+      { name: angel.name },
+    ])
+  })
+
+  it('offers the client that has the phone of the entry, and links without creating one', async () => {
+    await insertClient(angel.id, angel.name, angel.phone)
+    const drafts = await calendar('tattoo Lito 699 000 111')
+
+    expect(await preview(drafts)).toMatchObject([{ sharedPhone: [angel.name], matches: [angel] }])
+    const linked = linkClient(drafts, drafts[0]!.id, angel.id)
+    expect((await preview(linked))[0]).toMatchObject({ sharedPhone: [] })
+    await importAll(linked)
+    expect(await booked()).toEqual([{ id: angel.id }])
+    expect(await count('clients')).toBe(1)
+  })
+
+  it('offers each of the clients that have the same name', async () => {
+    await insertClient('one', 'Angel')
+    await insertClient('two', 'Angel')
+    const drafts = await calendar('tattoo angel')
+
+    const [state] = await preview(drafts)
+
+    expect(state).toMatchObject({ matches: [{ id: 'one' }, { id: 'two' }] })
+    await importAll(linkClient(drafts, drafts[0]!.id, 'two'))
+    expect(await booked()).toEqual([{ id: 'two' }])
+  })
+
+  it('offers nothing when the entry already joins the client of its exact name', async () => {
+    await insertClient('exact', 'Angel')
+    await insertClient(angel.id, angel.name, angel.phone)
+
+    const [state] = await preview(await calendar('tattoo angel'))
+
+    expect(state).toMatchObject({ namesake: { kind: 'existing' } })
+    expect(state).not.toHaveProperty('matches.0')
   })
 })

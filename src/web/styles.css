@@ -1034,6 +1034,22 @@ label {
   resize: vertical;
 }
 
+/* A locked control, such as the name of an entry linked to a client. */
+.field input:disabled {
+  color: var(--muted);
+  background: var(--bg);
+}
+
+/* The client has a row of its own: its name and phone do not fit in a column. */
+.import-fields .field:has(select) {
+  grid-column: 1 / -1;
+}
+
+.import-fields select {
+  width: 100%;
+  max-width: 32rem;
+}
+
 /* Sits under its field: the form gap would detach it. */
 .field-error {
   margin: -0.625rem 0 0;

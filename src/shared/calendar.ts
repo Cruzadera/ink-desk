@@ -1,9 +1,9 @@
 // Reads a calendar export (.ics). The way an entry is written is assumed: see docs/calendar-import.md.
 import { formatTime, studioDate, toStartsAt } from './appointments'
-import { normalizePhone } from './clients'
+import { fold, normalizePhone } from './clients'
 
 /** Why an event is listed but cannot be imported. */
-export type Skipped = 'cancelled' | 'recurring' | 'all-day' | 'bad-time'
+export type Skipped = 'reservation' | 'cancelled' | 'recurring' | 'all-day' | 'bad-time'
 
 export interface CalendarEntry {
   /** The same for the same event in every export. */
@@ -17,6 +17,8 @@ export interface CalendarEntry {
   date: string
   time: string
   skipped: Skipped | null
+  /** Whether the title or the description refers to a tattoo. */
+  tattoo: boolean
 }
 
 interface Property {
@@ -62,6 +64,13 @@ const plain = (html: string) =>
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&')
 
+// Whole words, looked for without case or accents: see docs/calendar-import.md.
+const TATTOO = /\b(?:tattoo|tatto|tatu|tatuaje)s?\b/
+const RESERVATION = /\breservations?\b/
+// The same tattoo words as written in a title, with a following «de» or «para».
+const TATTOO_IN_NAME =
+  /\s*(?<![\p{L}\p{N}])(?:tattoo|tatto|tat[uú]|tatuaje)s?(?![\p{L}\p{N}])(?:\s+(?:de|para)(?![\p{L}\p{N}]))?\s*/giu
+
 const PHONE = /(?<![\d+])(?:\+|00)?\d(?:[ .()-]?\d){7,14}(?!\d)/g
 const LABEL = /^(?:tel[eé]fono|tel|tlf|tfno|m[oó]vil|phone)\.?:?$/i
 const EDGES = /^[\s\-–—.:,;]+|[\s\-–—:,;]+$/g
@@ -78,7 +87,12 @@ const tidy = (parts: string[]) =>
 
 function read(summary: string, description: string, location: string) {
   const phones = new Set([summary, description, location].flatMap(phonesIn))
-  const [name = '', ...extra] = tidy(cutPhones(summary, '|').split(/\s*[|,;:()/]\s*|\s+[-–—]\s+/))
+  const parts = tidy(cutPhones(summary, '|').split(/\s*[|,;:()/]\s*|\s+[-–—]\s+/))
+  // «Tattoo Ángel» is about Ángel: the first part with more than tattoo words names the client.
+  const names = parts.map((part) => tidy([part.replace(TATTOO_IN_NAME, ' ')])[0] ?? '')
+  const at = names.findIndex(Boolean)
+  const name = names[at] ?? ''
+  const extra = at < 0 ? [] : parts.slice(at + 1)
   const lines = tidy(cutPhones(description, ' ').split('\n'))
   return {
     name,
@@ -136,14 +150,23 @@ export function parseCalendar(text: string): CalendarEntry[] {
   return events(text).map((event) => {
     const value = (name: string) => unescape(event.get(name)?.value ?? '')
     const start = readStart(event.get('DTSTART'))
-    const skipped: Skipped | null =
-      value('STATUS') === 'CANCELLED' ? 'cancelled' : event.has('RRULE') ? 'recurring' : null
+    const description = plain(value('DESCRIPTION'))
+    const about = fold(`${value('SUMMARY')}\n${description}`)
+    // A reservation comes first: the other reasons may ask for it to be added by hand.
+    const skipped: Skipped | null = RESERVATION.test(about)
+      ? 'reservation'
+      : value('STATUS') === 'CANCELLED'
+        ? 'cancelled'
+        : event.has('RRULE')
+          ? 'recurring'
+          : start.skipped
     const id = value('UID') || `${value('DTSTART')} ${value('SUMMARY')}`
     return {
       key: `${id} ${value('RECURRENCE-ID')}`.trim(),
-      ...read(value('SUMMARY'), plain(value('DESCRIPTION')), value('LOCATION')),
+      ...read(value('SUMMARY'), description, value('LOCATION')),
       ...start,
-      skipped: skipped ?? start.skipped,
+      skipped,
+      tattoo: TATTOO.test(about),
     }
   })
 }

@@ -35,7 +35,7 @@ const render = (type: string | object) => {
 }
 
 const event = (uid: string, start: string) =>
-  `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:${start}\r\nSUMMARY:x\r\nEND:VEVENT`
+  `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:${start}\r\nSUMMARY:Tattoo\r\nEND:VEVENT`
 
 it('keeps the entries apart when Importar is pressed again', async () => {
   const events = [event('1', '20270104T100000'), event('2', '20270111T100000')]
@@ -48,12 +48,12 @@ it('keeps the entries apart when Importar is pressed again', async () => {
     render(ImportPreview).props.onEdit(id, change)
   }
   const preview = render(ImportPreview).props
-  preview.onSeparate(preview.states[0].tattoo.key, true)
+  preview.onSeparate(preview.states[0].sharedTattoo.key, true)
 
   for (const press of [0, 1]) {
     render('button').props.onClick()
     await vi.waitFor(() => expect(render('button').props.disabled).toBe(false))
     const entries = vi.mocked(saveEntries).mock.calls[press]![0]
-    expect(entries.map((entry) => entry.tattoo)).toEqual(['separate', 'separate'])
+    expect(entries.map((entry) => entry.saveAs)).toEqual(['separate', 'separate'])
   }
 })

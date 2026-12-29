@@ -25,19 +25,35 @@ describe('calendar export', () => {
         skipped,
       ]),
     ).toEqual([
-      ['Lucía Ficticia', '+34600112233', 'Golondrina en el antebrazo', '2027-01-11', '17:00', null],
-      ['Marco Prueba', '+34611223344', '', '2027-01-15', '10:30', null],
+      [
+        'Lucía Ficticia',
+        '+34600112233',
+        'Tatuaje de golondrina en el antebrazo',
+        '2027-01-11',
+        '17:00',
+        null,
+      ],
+      ['Marco Prueba', '+34611223344', 'tattoo', '2027-01-15', '10:30', null],
       [
         'Nora Ejemplo',
         '+34622334455',
-        'Rosa en el hombro, línea fina',
+        'Tatuaje de rosa en el hombro, línea fina',
         '2027-03-28',
         '17:00',
         null,
       ],
-      ['Lucía Ficticia', '+34600112233', 'Golondrina en el antebrazo', '2027-04-05', '17:00', null],
-      ['Iker Demo', '', 'Falta el teléfono', '2027-01-20', '18:00', null],
+      [
+        'Lucía Ficticia',
+        '+34600112233',
+        'Tatuaje de golondrina en el antebrazo',
+        '2027-04-05',
+        '17:00',
+        null,
+      ],
+      ['Iker Demo', '', 'Tatuaje de ancla, falta el teléfono', '2027-01-20', '18:00', null],
       ['Vera Muestra', '+34633445566', '', '2027-01-22', '', 'all-day'],
+      ['Reservation', '+34633445566', 'Vera Muestra', '2027-01-25', '12:00', 'reservation'],
+      ['Dani Ejemplo', '+34644556677', 'Luna en el tobillo', '2027-01-26', '12:00', null],
     ])
   })
 
@@ -101,6 +117,52 @@ describe('calendar export', () => {
     const moved = one('DTSTART:20270110T120000Z', 'RECURRENCE-ID:20270110T100000Z')
 
     expect(moved.key).not.toBe(one('DTSTART:20270110T120000Z').key)
+  })
+
+  it.each([
+    'SUMMARY:Tattoo Ana',
+    'SUMMARY:Ana TATTOOS',
+    'SUMMARY:Ana, tatto',
+    'SUMMARY:Tatú Ana',
+    'DESCRIPTION:<p>Tatuaje de flor</p>',
+    'DESCRIPTION:Dos tatuajes',
+    'DESCRIPTION:Reserva 50 € del tattoo',
+  ])('takes an event that refers to a tattoo (%s)', (line) => {
+    const entry = one('DTSTART:20270110T120000Z', line)
+
+    expect([entry.tattoo, entry.skipped]).toEqual([true, null])
+  })
+
+  it.each(['SUMMARY:Ana, antebrazo', 'SUMMARY:Tatum Demo', 'DESCRIPTION:Reserva 50 €'])(
+    'cannot tell whether an event without either word is a tattoo (%s)',
+    (line) => {
+      const entry = one('DTSTART:20270110T120000Z', line)
+
+      expect([entry.tattoo, entry.skipped]).toEqual([false, null])
+    },
+  )
+
+  it.each([
+    ['DTSTART:20270110T120000Z', 'SUMMARY:RESERVATION Ana'],
+    ['DTSTART:20270110T120000Z', 'SUMMARY:Ana', 'DESCRIPTION:Reservations'],
+    ['DTSTART:20270110T120000Z', 'SUMMARY:Tattoo Ana', 'DESCRIPTION:Reservation'],
+    // The reason must not ask for it to be added by hand.
+    ['DTSTART;VALUE=DATE:20270110', 'SUMMARY:Reservation Ana'],
+  ])('leaves a reservation out (%s)', (...lines) => {
+    expect(one(...lines).skipped).toBe('reservation')
+  })
+
+  it.each([
+    ['tattoo angel', 'angel', ''],
+    ['Tatuaje de Ángel 600112233', 'Ángel', ''],
+    ['Tattoo - Ana', 'Ana', ''],
+    ['Ana Demo tatú', 'Ana Demo', ''],
+    ['Ana Demo - tattoo mandala', 'Ana Demo', 'tattoo mandala'],
+    ['Tattoo', '', ''],
+  ])('leaves the tattoo words out of the name (%s)', (title, name, description) => {
+    const entry = one('DTSTART:20270110T120000Z', `SUMMARY:${title}`)
+
+    expect([entry.name, entry.description, entry.tattoo]).toEqual([name, description, true])
   })
 
   it('refuses a file that is not a calendar', () => {

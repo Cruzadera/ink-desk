@@ -5,6 +5,7 @@ import {
   accepted,
   grouped,
   hasWarning,
+  linkClient,
   readDrafts,
   review,
   tattooKeys,
@@ -34,8 +35,8 @@ const PROBLEMS: Record<Exclude<Outcome, 'saved' | 'already'>, string> = {
 }
 
 /** Entries to look at first, then the ready ones, then those that need nothing. */
-const rank = (state: State) => {
-  if (state.kind === 'ready') return hasWarning(state) ? 0 : 1
+const rank = (state: State, draft: Draft) => {
+  if (state.kind === 'ready') return hasWarning(draft, state) ? 0 : 1
   return state.kind === 'incomplete' ? 0 : 2
 }
 
@@ -78,7 +79,7 @@ export function CalendarImport() {
       .map((_, index) => index)
       .sort(
         (a, b) =>
-          rank(states[a]!) - rank(states[b]!) ||
+          rank(states[a]!, drafts[a]!) - rank(states[b]!, drafts[b]!) ||
           `${drafts[a]!.date} ${drafts[a]!.time}`.localeCompare(
             `${drafts[b]!.date} ${drafts[b]!.time}`,
           ),
@@ -142,8 +143,9 @@ export function CalendarImport() {
       {loaded && (
         <>
           <p className="muted">
-            Para importar: {entries.length} · Por revisar: {count((state) => rank(state) === 0)} ·
-            Ya importadas: {count((state) => state.kind === 'imported')} · No se pueden importar:{' '}
+            Para importar: {entries.length} · Por revisar:{' '}
+            {states.filter((state, i) => rank(state, loaded.drafts[i]!) === 0).length} · Ya
+            importadas: {count((state) => state.kind === 'imported')} · No se importan:{' '}
             {count((state) => state.kind === 'skipped')}
           </p>
           <button
@@ -173,6 +175,10 @@ export function CalendarImport() {
                 })
               }
               onTick={(id, ticked) => setChoices({ ...choices, [id]: ticked })}
+              onLink={(id, clientId) => {
+                setLoaded({ ...loaded, drafts: linkClient(loaded.drafts, id, clientId) })
+                arrange()
+              }}
             />
           </section>
         </>
