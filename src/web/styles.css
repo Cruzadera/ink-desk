@@ -209,15 +209,15 @@ input {
 }
 
 .back {
+  flex: none;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  min-height: 2.875rem;
-  padding: 0 0.875rem 0 0.625rem;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
   border-radius: 0.75rem;
   background: var(--surface);
-  text-decoration: none;
 }
 
 .actions,
@@ -237,11 +237,30 @@ input {
   gap: 0.75rem 1rem;
 }
 
-.page-head > div:first-child,
-.record-head > div:first-child {
+.page-head > div:first-child:not(.title-row),
+.record-head > div:first-child:not(.title-row),
+.title-row > div {
   display: grid;
   gap: 0.125rem;
   min-width: 0;
+}
+
+/* The way back and the title share a line; the title may wrap beside it. */
+.title-row {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.title-row h1,
+.title-row h2 {
+  display: grid;
+  align-content: center;
+  min-height: 2.875rem;
+}
+
+.title-row p {
+  margin: 0;
 }
 
 /* Windows: no borders, the page color sets them apart. */
@@ -696,11 +715,6 @@ input {
   line-height: 0.4375rem;
 }
 
-/* The way back stays above the final design, which otherwise comes first. */
-.agenda-detail .back {
-  order: -2;
-}
-
 /* Nothing is open beside the list on a phone. */
 @media (max-width: 45.99rem) {
   .rows.day a[aria-current] {
@@ -1009,6 +1023,12 @@ label {
   resize: vertical;
 }
 
+/* Sits under its field: the form gap would detach it. */
+.field-error {
+  margin: -0.625rem 0 0;
+  font-size: 0.875rem;
+}
+
 .field.search {
   padding: 1rem 1.25rem;
 }
@@ -1115,7 +1135,7 @@ label {
   display: none;
 }
 
-/* Phone: the final design fills the top of the tattoo record, under the way back. */
+/* Phone: the final design fills the top of the tattoo record, above its title. */
 @media (max-width: 39.99rem) {
   main[data-screen='project'] {
     padding-bottom: calc(10rem + env(safe-area-inset-bottom));
@@ -1126,15 +1146,8 @@ label {
   }
 
   /* Only when nothing else comes first: a message or a notice must not be covered. */
-  main[data-screen='project']:has(> .back:first-child):has(.hero) {
+  main[data-screen='project']:has(> .page-head:first-child):has(.hero) {
     padding-top: 0;
-
-    > .back {
-      position: absolute;
-      top: max(1rem, env(safe-area-inset-top));
-      left: 1rem;
-      z-index: 1;
-    }
 
     .card.hero {
       order: -1;
@@ -1150,11 +1163,6 @@ label {
 
     .hero img {
       aspect-ratio: 39 / 34;
-    }
-
-    /* Without a design, leave room for the way back. */
-    .hero .empty {
-      padding-top: 4.5rem;
     }
   }
 

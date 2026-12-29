@@ -43,3 +43,5 @@ Risk: item 1 (irreversible deletion of stored data).
   calendar again brings back deleted appointments (documented).
 - L6 (2026-12-29). Recheck of the blocker at 73af03f: none left. The failure message also shows when the request never
   reached the server; it says "puede", and repeating is still the right action.
+- L7 (2026-12-29). Merged `main` at 8e7d156 (PR #50, way back on the title line). Conflicts resolved keeping both;
+  `npm run check` passed with 395 tests and both deletions were run again in the browser.

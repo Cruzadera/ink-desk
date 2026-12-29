@@ -12,6 +12,7 @@ import {
 } from './appointments/views'
 import { ClientDeletion, ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
+import { BackTitle } from './router'
 import { matchRoute } from './routes'
 
 const client = {
@@ -339,4 +340,11 @@ describe('deleting a client', () => {
   it('does not suggest archiving one that already is', () => {
     expect(summary({ tattoos: 0, appointments: 0, images: 0 }, true)).not.toContain('archívalo')
   })
+})
+
+it('puts the way back beside the title, named for who cannot see the arrow', () => {
+  const markup = renderToStaticMarkup(<BackTitle fallback="/clients">Nuevo cliente</BackTitle>)
+
+  expect(markup).toMatch(/^<div class="title-row"><a [^>]*aria-label="Volver"/)
+  expect(markup).toContain('<h1>Nuevo cliente</h1></div>')
 })

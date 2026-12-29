@@ -4,7 +4,7 @@ import type { Project } from '../../shared/projects'
 import type { Loaded as Answer } from '../api'
 import { getClient } from '../clients/api'
 import { Images } from '../images/Images'
-import { BackLink } from '../router'
+import { BackLink, BackTitle } from '../router'
 import { useLoaded } from '../useLoaded'
 import { getProject, setFinalImage } from './api'
 import { ProjectForm } from './ProjectForm'
@@ -22,8 +22,7 @@ const Pending = ({ result }: { result: Answer<unknown> | null }) =>
 export function NewProject({ clientId }: { clientId: string }) {
   return (
     <>
-      <BackLink fallback={`/clients/${clientId}`} />
-      <h1>Nuevo tatuaje</h1>
+      <BackTitle fallback={`/clients/${clientId}`}>Nuevo tatuaje</BackTitle>
       <ProjectForm clientId={clientId} />
     </>
   )
@@ -39,7 +38,14 @@ function Record({ id }: { id: string }) {
     setFailed(saved.kind === 'saved' ? null : PROJECT_FAILURES[saved.kind])
   }
 
-  if (result?.kind !== 'loaded') return <Pending result={result} />
+  if (result?.kind !== 'loaded') {
+    return (
+      <>
+        <BackLink fallback="/clients" />
+        <Pending result={result} />
+      </>
+    )
+  }
   return <Loaded project={result.value} failed={failed} onFinal={chooseFinal} />
 }
 
@@ -56,6 +62,7 @@ function Loaded({
   const [client] = useLoaded(project.clientId, (signal) => getClient(project.clientId, signal))
   return (
     <ProjectRecord
+      back={<BackLink fallback="/clients" />}
       project={project}
       clientName={client?.kind === 'loaded' ? client.value.name : undefined}
     >
@@ -70,20 +77,14 @@ function Loaded({
 }
 
 export function ProjectPage({ id }: { id: string }) {
-  return (
-    <>
-      <BackLink fallback="/clients" />
-      <Record id={id} />
-    </>
-  )
+  return <Record id={id} />
 }
 
 export function EditProject({ id }: { id: string }) {
   const [result] = useProject(id)
   return (
     <>
-      <BackLink fallback={`/projects/${id}`} />
-      <h1>Editar tatuaje</h1>
+      <BackTitle fallback={`/projects/${id}`}>Editar tatuaje</BackTitle>
       {result?.kind === 'loaded' ? (
         <ProjectForm project={result.value} />
       ) : (

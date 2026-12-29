@@ -5,7 +5,7 @@ import { listClientAppointments } from '../appointments/api'
 import { AppointmentHistory, APPOINTMENT_FAILURES } from '../appointments/views'
 import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
-import { BackLink, Link, navigate } from '../router'
+import { BackLink, BackTitle, Link, navigate } from '../router'
 import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { Icon } from '../ui/Icon'
 import { useLoaded } from '../useLoaded'
@@ -89,8 +89,7 @@ export function Clients({ id }: { id?: string }) {
 export function NewClient() {
   return (
     <>
-      <BackLink fallback="/clients" />
-      <h1>Nuevo cliente</h1>
+      <BackTitle fallback="/clients">Nuevo cliente</BackTitle>
       <ClientForm />
     </>
   )
@@ -188,11 +187,13 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
     setFailed(saved.kind === 'saved' || saved.kind === 'duplicate' ? null : FAILURES[saved.kind])
   }
 
+  const back = <BackLink fallback="/clients" />
+
   return (
     <>
-      <BackLink fallback="/clients" />
       {result?.kind === 'loaded' ? (
         <ClientRecord
+          back={back}
           client={result.value}
           busy={busy}
           onArchive={(next) => void archive(next)}
@@ -202,7 +203,10 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
           <ClientProjects clientId={id} />
         </ClientRecord>
       ) : (
-        <Pending result={result} />
+        <>
+          {back}
+          <Pending result={result} />
+        </>
       )}
       {failed && <p role="alert">{failed}</p>}
       {deletion && result?.kind === 'loaded' && (
@@ -226,8 +230,7 @@ export function EditClient({ id }: { id: string }) {
   const [result] = useClient(id)
   return (
     <>
-      <BackLink fallback={`/clients/${id}`} />
-      <h1>Editar cliente</h1>
+      <BackTitle fallback={`/clients/${id}`}>Editar cliente</BackTitle>
       {result?.kind === 'loaded' ? (
         <ClientForm client={result.value} />
       ) : (

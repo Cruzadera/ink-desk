@@ -60,8 +60,8 @@ export function Agenda({ view = 'day', date, appointmentId }: Props) {
       </div>
       {selected && (
         <div className="agenda-detail">
-          {appointmentId && <BackLink fallback={`/days/${day}`} />}
           <AppointmentDetail
+            back={appointmentId && <BackLink fallback={`/days/${day}`} />}
             key={selected}
             id={selected}
             onChanged={(changed) =>

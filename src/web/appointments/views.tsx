@@ -28,6 +28,8 @@ export const tattooTitle = (appointment: Appointment) =>
 
 interface RecordProps {
   appointment: Appointment
+  /** The way back, shown beside the client's name. */
+  back?: ReactNode
   phone?: string
   /** The notes of the tattoo. */
   notes?: string
@@ -41,16 +43,21 @@ interface RecordProps {
 }
 
 export function AppointmentRecord(props: RecordProps) {
-  const { appointment, phone, notes, onStatus, onDelete, busy, children } = props
+  const { appointment, back, phone, notes, onStatus, onDelete, busy, children } = props
   const whatsapp = phone ? whatsappUrl(phone) : null
   const open = appointment.status === 'pending' || appointment.status === 'confirmed'
   return (
     <>
       <section className="card">
-        <h2>
-          <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
-        </h2>
-        <p className="muted">{tattooTitle(appointment)}</p>
+        <div className="title-row">
+          {back}
+          <div>
+            <h2>
+              <Link to={`/clients/${appointment.clientId}`}>{appointment.clientName}</Link>
+            </h2>
+            <p className="muted">{tattooTitle(appointment)}</p>
+          </div>
+        </div>
         <dl className="details">
           <div>
             <dt>Fecha y hora</dt>

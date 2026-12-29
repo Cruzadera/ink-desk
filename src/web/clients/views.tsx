@@ -60,6 +60,8 @@ export function ClientList({ clients, selected }: ListProps) {
 
 interface RecordProps {
   client: Client
+  /** The way back, shown beside the name. */
+  back?: ReactNode
   busy?: boolean
   onArchive: (archived: boolean) => void
   /** Offers deleting the client. */
@@ -71,16 +73,19 @@ interface RecordProps {
 }
 
 export function ClientRecord(props: RecordProps) {
-  const { client, busy, onArchive, onDelete, children, history } = props
+  const { client, back, busy, onArchive, onDelete, children, history } = props
   const whatsapp = whatsappUrl(client.phone)
   return (
     <article className="card">
       <header className="record-head">
-        <div>
-          <h1>{client.name}</h1>
-          <a href={`tel:${client.phone}`} className="muted phone">
-            {client.phone}
-          </a>
+        <div className="title-row">
+          {back}
+          <div>
+            <h1>{client.name}</h1>
+            <a href={`tel:${client.phone}`} className="muted phone">
+              {client.phone}
+            </a>
+          </div>
         </div>
         <div className="toolbar">
           {whatsapp && (

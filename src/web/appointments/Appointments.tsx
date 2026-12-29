@@ -1,11 +1,11 @@
 // Containers of the appointment screens: they load, the form and views show.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Appointment, AppointmentStatus } from '../../shared/appointments'
 import type { Loaded } from '../api'
 import { getClient } from '../clients/api'
 import { Images } from '../images/Images'
 import { getProject } from '../projects/api'
-import { BackLink } from '../router'
+import { BackTitle } from '../router'
 import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { useLoaded } from '../useLoaded'
 import { changeAppointment, deleteAppointment, getAppointment, unchanged } from './api'
@@ -47,8 +47,7 @@ export function NewAppointment({ clientId, projectId }: { clientId?: string; pro
   const fallback = projectId ? `/projects/${projectId}` : clientId ? `/clients/${clientId}` : '/'
   return (
     <>
-      <BackLink fallback={fallback} />
-      <h1>Nueva cita</h1>
+      <BackTitle fallback={fallback}>Nueva cita</BackTitle>
       {projectId ? (
         <FromProject projectId={projectId} />
       ) : clientId ? (
@@ -66,14 +65,24 @@ interface DetailProps {
   onChanged?: (appointment: Appointment) => void
   /** Leaves the appointment once it has been deleted. */
   onDeleted: (appointment: Appointment) => void
+  /** The way back, shown beside the client's name. */
+  back?: ReactNode
 }
 
 /** An appointment with what is needed to prepare it: the client, the tattoo and its images. */
-export function AppointmentDetail({ id, onChanged, onDeleted }: DetailProps) {
+export function AppointmentDetail({ id, onChanged, onDeleted, back }: DetailProps) {
   const [result, setResult] = useLoaded(id, (signal) => getAppointment(id, signal))
-  if (result?.kind !== 'loaded') return <Pending result={result} />
+  if (result?.kind !== 'loaded') {
+    return (
+      <>
+        {back}
+        <Pending result={result} />
+      </>
+    )
+  }
   return (
     <Session
+      back={back}
       appointment={result.value}
       onCurrent={(appointment) => {
         setResult(appointment)
@@ -85,12 +94,13 @@ export function AppointmentDetail({ id, onChanged, onDeleted }: DetailProps) {
 }
 
 interface SessionProps {
+  back?: ReactNode
   appointment: Appointment
   onCurrent: (appointment: Appointment) => void
   onDeleted: (appointment: Appointment) => void
 }
 
-function Session({ appointment, onCurrent, onDeleted }: SessionProps) {
+function Session({ appointment, onCurrent, onDeleted, back }: SessionProps) {
   const { id, clientId, projectId } = appointment
   const [project] = useLoaded(projectId, (signal) => getProject(projectId, signal))
   // Only the WhatsApp chat depends on the client, so the rest works without it.
@@ -131,6 +141,7 @@ function Session({ appointment, onCurrent, onDeleted }: SessionProps) {
 
   return (
     <AppointmentRecord
+      back={back}
       appointment={appointment}
       phone={client?.kind === 'loaded' ? client.value.phone : undefined}
       notes={project?.kind === 'loaded' ? project.value.notes : undefined}
@@ -190,8 +201,7 @@ export function EditAppointment({ id }: { id: string }) {
   const [result, setResult] = useLoaded(id, (signal) => getAppointment(id, signal))
   return (
     <>
-      <BackLink fallback={`/appointments/${id}`} />
-      <h1>Editar cita</h1>
+      <BackTitle fallback={`/appointments/${id}`}>Editar cita</BackTitle>
       {result?.kind === 'loaded' ? (
         <EditForm appointment={result.value} onCurrent={setResult} />
       ) : (
