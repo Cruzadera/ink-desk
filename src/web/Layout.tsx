@@ -1,5 +1,8 @@
 import { useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { uploadStore } from './images/uploadStore'
+import { updateStore } from './pwa/update'
+import { useOnline } from './pwa/useOnline'
+import { StatusNotices } from './pwa/views'
 import { Link } from './router'
 import type { ScreenName } from './routes'
 import { Icon } from './ui/Icon'
@@ -48,6 +51,12 @@ export function Layout({ screen, children }: { screen: ScreenName; children: Rea
     uploadStore.getState,
     uploadStore.getState,
   )
+  const update = useSyncExternalStore(
+    updateStore.subscribe,
+    updateStore.getState,
+    updateStore.getState,
+  )
+  const online = useOnline()
   const pending =
     upload.kind === 'uploading' || upload.kind === 'failed' ? PENDING[upload.kind] : null
 
@@ -63,6 +72,12 @@ export function Layout({ screen, children }: { screen: ScreenName; children: Rea
         ))}
       </nav>
       <main data-screen={screen}>
+        <StatusNotices
+          online={online}
+          update={update}
+          uploading={upload.kind === 'uploading'}
+          onUpdate={updateStore.apply}
+        />
         {pending && screen !== 'settings' && (
           <p role="status">
             {/* A session or tattoo upload is followed on its own screen, the rest in Settings. */}

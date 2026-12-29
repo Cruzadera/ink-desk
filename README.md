@@ -35,6 +35,12 @@ npm run build
 npm run preview
 ```
 
+## Installing and updating
+
+**Ajustes** shows the steps to add the app to the home screen of an iPhone or iPad. Only the app itself is cached:
+data and images always come from the server, and nothing can be saved without a connection. A new version waits
+until **Actualizar** is tapped; the app looks for one each time it returns to the front.
+
 ## Checks
 
 `npm run check` runs types, lint and formatting, tests, and the build. GitHub Actions runs the same steps on pull

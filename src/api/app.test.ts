@@ -34,3 +34,10 @@ describe('API running on Node, outside Workers', () => {
     expect(await response.json()).toEqual({ error: 'not_found' })
   })
 })
+
+it('keeps every answer with data out of the device caches', async () => {
+  for (const path of ['/api/health', '/api/missing']) {
+    const response = await app.request(`http://localhost${path}`, {}, { APP_ENV: 'local' })
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+  }
+})

@@ -30,9 +30,11 @@ export function useHealth(): HealthState {
 
     void load()
     document.addEventListener('visibilitychange', recheck)
+    window.addEventListener('online', recheck)
     return () => {
       controller.abort()
       document.removeEventListener('visibilitychange', recheck)
+      window.removeEventListener('online', recheck)
     }
   }, [])
 

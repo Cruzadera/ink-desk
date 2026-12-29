@@ -5,6 +5,7 @@ import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
 import { Images } from './images/Images'
 import { Layout } from './Layout'
+import { InstallGuide, isInstalled } from './pwa/views'
 import { usePath } from './router'
 import { EditProject, NewProject, ProjectPage } from './projects/Projects'
 import { matchRoute, type ScreenName } from './routes'
@@ -74,6 +75,9 @@ export function App() {
             <section className="card" aria-labelledby="connection-title">
               <h2 id="connection-title">Conexión</h2>
               <HealthStatus state={health} />
+            </section>
+            <section className="card" aria-labelledby="install-title">
+              <InstallGuide installed={isInstalled()} />
             </section>
             {/* Stays once shown: losing the connection must not take the retry away. */}
             {wasReady && <Images />}

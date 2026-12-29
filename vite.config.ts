@@ -8,6 +8,8 @@ export default defineConfig({
     react(),
     cloudflare(),
     VitePWA({
+      // The new version waits for the user to accept it (DT10).
+      registerType: 'prompt',
       // Access protects the whole host, so the manifest request must carry its cookie.
       useCredentials: true,
       includeAssets: ['logo.png'],
