@@ -55,11 +55,13 @@ type Parsed = { data: ClientData; allowDuplicate: boolean } | { error: string }
 
 function parseClient(body: Record<string, unknown> | null): Parsed {
   if (!body) return { error: 'invalid_request' }
-  const { name, phone, notes = '', allowDuplicate } = body
+  const { name, phone = '', notes = '', allowDuplicate } = body
   if (typeof notes !== 'string') return { error: 'invalid_request' }
   if (typeof name !== 'string' || !name.trim()) return { error: 'invalid_name' }
-  const normalized = typeof phone === 'string' ? normalizePhone(phone) : null
-  if (!normalized) return { error: 'invalid_phone' }
+  if (typeof phone !== 'string') return { error: 'invalid_phone' }
+  // Optional: empty is no phone, while a typed one must be valid.
+  const normalized = phone.trim() ? normalizePhone(phone) : ''
+  if (normalized === null) return { error: 'invalid_phone' }
   return {
     data: { name: name.trim(), phone: normalized, notes: notes.trim() },
     allowDuplicate: allowDuplicate === true,
@@ -71,8 +73,12 @@ export const clients = new Hono<{ Bindings: ApiEnv }>()
 // A studio has few clients: filtering here allows searching without accents.
 clients.get('/', async (c) => {
   const query = c.req.query('q')?.trim() ?? ''
+  // The calendar import matches names against archived clients too.
+  const archivedToo = c.req.query('archived') === 'include'
   const all = await allClients(c.env)
-  const found = all.filter((client) => !client.archived && matchesClient(client, query))
+  const found = all.filter(
+    (client) => (archivedToo || !client.archived) && matchesClient(client, query),
+  )
   return c.json(await withTattoos(c.env, found))
 })
 
@@ -99,7 +105,7 @@ clients.post('/', async (c) => {
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const { data, allowDuplicate } = parsed
 
-  if (!allowDuplicate) {
+  if (!allowDuplicate && data.phone) {
     const matches = (await allClients(c.env)).filter((other) => other.phone === data.phone)
     if (matches.length > 0) return c.json({ error: 'duplicate_phone', matches }, 409)
   }
@@ -120,7 +126,7 @@ clients.put('/:id', async (c) => {
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const { data, allowDuplicate } = parsed
 
-  if (!allowDuplicate && data.phone !== client.phone) {
+  if (!allowDuplicate && data.phone && data.phone !== client.phone) {
     const matches = (await allClients(c.env)).filter(
       (other) => other.id !== client.id && other.phone === data.phone,
     )

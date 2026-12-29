@@ -44,8 +44,7 @@ export function ClientList({ clients, selected }: ListProps) {
             <span className="row-text">
               <strong>{client.name}</strong>
               <span className="muted">
-                {client.phone}
-                {client.archived && ' · Archivado'}
+                {[client.phone, client.archived && 'Archivado'].filter(Boolean).join(' · ')}
               </span>
             </span>
             {client.projectCount !== undefined && (
@@ -82,9 +81,11 @@ export function ClientRecord(props: RecordProps) {
           {back}
           <div>
             <h1>{client.name}</h1>
-            <a href={`tel:${client.phone}`} className="muted phone">
-              {client.phone}
-            </a>
+            {client.phone && (
+              <a href={`tel:${client.phone}`} className="muted phone">
+                {client.phone}
+              </a>
+            )}
           </div>
         </div>
         <div className="toolbar">
@@ -132,7 +133,7 @@ export function ClientRecord(props: RecordProps) {
           </details>
         </div>
       </header>
-      {!whatsapp && <p role="alert">El teléfono no es válido para WhatsApp.</p>}
+      {client.phone && !whatsapp && <p role="alert">El teléfono no es válido para WhatsApp.</p>}
       {client.archived && <p role="status">Cliente archivado.</p>}
       {client.notes && <p className="notes">{client.notes}</p>}
       <section className="section" aria-labelledby="projects-title">

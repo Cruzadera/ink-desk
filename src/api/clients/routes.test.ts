@@ -58,8 +58,10 @@ describe('clients', () => {
   const create = async (body: unknown = lucia) =>
     (await (await send('POST', '', body)).json()) as Client
 
-  const names = async (query = '') =>
-    ((await (await request(query)).json()) as Client[]).map((client) => client.name)
+  const names = async (query = '') => {
+    const path = !query || query.startsWith('?') ? query : `?q=${encodeURIComponent(query)}`
+    return ((await (await request(path)).json()) as Client[]).map((client) => client.name)
+  }
 
   it('creates a client with a system id and a normalized phone', async () => {
     const response = await send('POST', '', { name: '  Lucía Pérez ', phone: '600 11 22 33' })
@@ -80,6 +82,8 @@ describe('clients', () => {
     [{ ...lucia, name: '  ' }, 'invalid_name'],
     [{ ...lucia, name: undefined }, 'invalid_name'],
     [{ ...lucia, phone: '12345' }, 'invalid_phone'],
+    [{ ...lucia, phone: '+' }, 'invalid_phone'],
+    [{ ...lucia, phone: 600112233 }, 'invalid_phone'],
     [{ ...lucia, notes: 7 }, 'invalid_request'],
     [null, 'invalid_request'],
   ])('rejects %j and stores nothing', async (body, error) => {
@@ -88,6 +92,47 @@ describe('clients', () => {
     expect(response.status).toBe(400)
     expect(await response.json()).toEqual({ error })
     expect(await names()).toEqual([])
+  })
+
+  it.each([{ name: 'Lucía' }, { name: 'Lucía', phone: '' }, { name: 'Lucía', phone: '  ' }])(
+    'saves %j without a phone',
+    async (body) => {
+      const response = await send('POST', '', body)
+
+      expect(response.status).toBe(201)
+      expect(await response.json()).toMatchObject({ name: 'Lucía', phone: '' })
+      expect(await names('luc')).toEqual(['Lucía'])
+    },
+  )
+
+  it('never takes a missing phone as a repeated one', async () => {
+    await create({ name: 'Ana' })
+    const other = await send('POST', '', { name: 'Berta' })
+    const marta = await create({ name: 'Marta', phone: '622222222' })
+    const cleared = await send('PUT', `/${marta.id}`, { name: 'Marta', phone: '' })
+
+    expect(other.status).toBe(201)
+    expect(cleared.status).toBe(200)
+    expect(await cleared.json()).toMatchObject({ phone: '' })
+  })
+
+  it('takes a phone added later, and still warns when it belongs to another client', async () => {
+    await create()
+    const { id } = await create({ name: 'Marta' })
+
+    const taken = await send('PUT', `/${id}`, { name: 'Marta', phone: lucia.phone })
+    const added = await send('PUT', `/${id}`, { name: 'Marta', phone: '622222222' })
+
+    expect(taken.status).toBe(409)
+    expect(await added.json()).toMatchObject({ phone: '+34622222222' })
+  })
+
+  it('lists the archived clients too only when asked to', async () => {
+    const { id } = await create()
+    await send('PUT', `/${id}/archived`, { archived: true })
+
+    expect(await names()).toEqual([])
+    expect(await names('?archived=include')).toEqual(['Lucía Pérez'])
   })
 
   it('refuses a body that is not declared as JSON', async () => {

@@ -41,12 +41,18 @@ checked against real event titles.
 
 ## What is saved
 
-- Entries without a name or a phone are listed; they can be completed in the preview.
+- Entries without a name, or with a phone that is not valid, are listed; they can be corrected in the preview.
+- The phone is optional.
 - Reservations and recurring, all-day and cancelled events are listed and not imported.
 - An entry that starts when another one does, or whose phone belongs to a client with another name, is left
-  unticked.
+  unticked. A missing phone never counts as a shared one.
 - The same phone and name is the same client. Entries of a client with the same description are sessions of one
   tattoo; without a description each one gets a blank tattoo.
+- An entry without a phone belongs to the client with the same name, ignoring case and accents, archived or not.
+  The preview says which client it joins, or which entries of the file share a new one. **Two different people
+  with the same name and no phone are merged**: type each one's phone in the preview to keep them apart.
+- If several clients already have that name, or the file would create several, the entry is left unticked. Typing
+  the phone picks one; ticking it creates one more client, shared by the ticked entries of that name.
 - Appointments are saved as pending and without price, past ones too.
 - Importing the same file again adds nothing: each appointment's id comes from its event. Appointments deleted
   since are the exception, and come back.

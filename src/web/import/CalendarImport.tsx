@@ -1,7 +1,15 @@
 import { useState, type ChangeEvent } from 'react'
 import { BackTitle } from '../router'
 import { loadExisting, saveEntries, type Outcome } from './api'
-import { accepted, readDrafts, review, type Draft, type Existing, type State } from './plan'
+import {
+  accepted,
+  hasWarning,
+  readDrafts,
+  review,
+  type Draft,
+  type Existing,
+  type State,
+} from './plan'
 import { appointmentCount, ImportPreview } from './views'
 
 interface Loaded {
@@ -14,6 +22,7 @@ interface Loaded {
 const PROBLEMS: Record<Exclude<Outcome, 'saved' | 'already'>, string> = {
   'same-start': 'Ya hay otra cita a esa hora.',
   'shared-phone': 'El teléfono es de otro cliente.',
+  'shared-name': 'Hay varios clientes con ese nombre.',
   'signed-out': 'La sesión ha caducado. Vuelve a iniciar sesión en Ajustes.',
   'not-found': 'No se ha podido guardar.',
   error: 'No hay conexión con el servidor. Vuelve a pulsar Importar para continuar.',
@@ -21,9 +30,7 @@ const PROBLEMS: Record<Exclude<Outcome, 'saved' | 'already'>, string> = {
 
 /** Entries to look at first, then the ready ones, then those that need nothing. */
 const rank = (state: State, draft: Draft) => {
-  if (state.kind === 'ready') {
-    return !draft.tattoo || state.sameStart.length || state.sharedPhone.length ? 0 : 1
-  }
+  if (state.kind === 'ready') return hasWarning(draft, state) ? 0 : 1
   return state.kind === 'incomplete' ? 0 : 2
 }
 

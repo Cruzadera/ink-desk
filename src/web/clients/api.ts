@@ -9,6 +9,10 @@ export type SaveResult =
 export const searchClients = (query: string, signal?: AbortSignal) =>
   load<ListedClient[]>(`/clients?q=${encodeURIComponent(query)}`, signal)
 
+/** Every client, the archived ones included. */
+export const listEveryClient = (signal?: AbortSignal) =>
+  load<ListedClient[]>('/clients?archived=include', signal)
+
 export const getClient = (id: string, signal?: AbortSignal) =>
   load<Client>(`/clients/${encodeURIComponent(id)}`, signal)
 

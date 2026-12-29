@@ -1,6 +1,6 @@
 import { formatStart, studioDate, toStartsAt } from '../../shared/appointments'
 import type { Skipped } from '../../shared/calendar'
-import { isTicked, type Draft, type State } from './plan'
+import { isTicked, type Draft, type Namesake, type State } from './plan'
 
 const SKIPPED: Record<Skipped, string> = {
   reservation: 'Dice «reservation»: no se importa.',
@@ -10,7 +10,22 @@ const SKIPPED: Record<Skipped, string> = {
   'bad-time': 'No se puede leer su fecha u hora: añádela a mano.',
 }
 
-const MISSING = { name: 'el nombre', phone: 'un teléfono válido' }
+const PROBLEMS = {
+  name: 'Falta el nombre.',
+  phone: 'El teléfono no es válido: corrígelo o bórralo.',
+}
+
+/** Which client an entry without a phone joins. */
+const joins = (namesake: Namesake) => {
+  if (namesake.kind === 'existing') {
+    const phone = namesake.phone || 'sin teléfono'
+    return `Se añadirá al cliente que ya existe: ${namesake.name} (${phone}).`
+  }
+  if (namesake.kind === 'file') {
+    return `Irá al mismo cliente que las demás citas de ${namesake.name} de este archivo.`
+  }
+  return `Hay varios clientes con el nombre ${namesake.name}. Escribe el teléfono para elegir uno, o marca la casilla para crear otro cliente.`
+}
 
 const when = ({ date, time }: Draft) => {
   const startsAt = time ? toStartsAt(date, time) : null
@@ -84,15 +99,16 @@ export function ImportPreview(props: PreviewProps) {
             </label>
             <div className="import-fields">
               {field('Nombre', 'name')}
-              {field('Teléfono', 'phone', 'tel')}
+              {field('Teléfono (opcional)', 'phone', 'tel')}
               {field('Tatuaje (opcional)', 'description')}
             </div>
             {!draft.tattoo && (
               <span>No dice que sea un tatuaje. Marca la casilla para importarla.</span>
             )}
             {state.kind === 'incomplete' && (
-              <span>Falta {state.missing.map((key) => MISSING[key]).join(' y ')}.</span>
+              <span>{state.missing.map((key) => PROBLEMS[key]).join(' ')}</span>
             )}
+            {state.kind === 'ready' && state.namesake && <span>{joins(state.namesake)}</span>}
             {state.kind === 'ready' && state.sameStart.length > 0 && (
               <span>
                 A la misma hora: {state.sameStart.join(', ')}. Marca la casilla para guardarla
