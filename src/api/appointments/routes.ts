@@ -49,7 +49,8 @@ async function isTaken(env: ApiEnv, projectId: string, id: string) {
   return row && row.taken === 1
 }
 
-const oneSession = (c: Context) => c.json({ error: 'one_session' }, 409)
+// Not a 409: an app left open from before reads those here as already saved or changed elsewhere.
+const oneSession = (c: Context) => c.json({ error: 'one_session' }, 422)
 
 interface Booking {
   id: string

@@ -32,12 +32,12 @@ export const listAppointments = (from: string, to: string, signal?: AbortSignal)
 export async function bookAppointment(booking: Booking): Promise<BookResult> {
   try {
     const response = await request('/appointments', 'POST', booking)
+    // The only refusal with this status.
+    if (response.status === 422) return { kind: 'one-session' }
     if (response.status === 409) {
       const body = (await response.json()) as
         | { error: 'same_start'; matches: Appointment[] }
         | { error: 'already_saved'; appointment: Appointment }
-        | { error: 'one_session' }
-      if (body.error === 'one_session') return { kind: 'one-session' }
       return body.error === 'same_start'
         ? { kind: 'same-start', matches: body.matches }
         : { kind: 'already-saved', appointment: body.appointment }
@@ -81,12 +81,11 @@ export const unchanged = (appointment: Appointment): Change => ({
 export async function changeAppointment(id: string, change: Change): Promise<ChangeResult> {
   try {
     const response = await request(`/appointments/${encodeURIComponent(id)}`, 'PUT', change)
+    if (response.status === 422) return { kind: 'one-session' }
     if (response.status === 409) {
       const body = (await response.json()) as
         | { error: 'same_start'; matches: Appointment[] }
         | { error: 'changed'; appointment: Appointment }
-        | { error: 'one_session' }
-      if (body.error === 'one_session') return { kind: 'one-session' }
       return body.error === 'same_start'
         ? { kind: 'same-start', matches: body.matches }
         : { kind: 'changed', appointment: body.appointment }

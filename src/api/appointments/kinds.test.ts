@@ -116,12 +116,21 @@ describe('one-session and several-session tattoos', () => {
     expect(await changed.json()).toMatchObject({ error: 'already_saved' })
   })
 
+  // An app left open from before reads any 409 here as saved or changed: this it takes as a failure.
+  it('refuses with a status an older app reports as a failure', async () => {
+    const first = await book()
+    expect((await again(first.projectId)).status).toBe(422)
+    const response = await again(first.projectId, { status: 'cancelled', allowSameStart: true })
+    const cancelled = (await response.json()) as Appointment
+    expect((await put(cancelled, { status: 'pending' })).status).toBe(422)
+  })
+
   it('refuses a second booking of a one-session tattoo, even at the same start', async () => {
     const { projectId } = await book()
 
     const response = await again(projectId)
 
-    expect(response.status).toBe(409)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({ error: 'one_session' })
     expect(await count('appointments')).toBe(1)
   })
@@ -133,7 +142,7 @@ describe('one-session and several-session tattoos', () => {
 
     const responses = await Promise.all([again(projectId), again(projectId, { time: '19:00' })])
 
-    expect(responses.map((response) => response.status).sort()).toEqual([201, 409])
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 422])
     expect(await count('appointments')).toBe(1)
   })
 
@@ -152,7 +161,7 @@ describe('one-session and several-session tattoos', () => {
 
     const response = await put(cancelled, { status: 'confirmed' })
 
-    expect(response.status).toBe(409)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({ error: 'one_session' })
     expect(await read(`/appointments/${first.id}`)).toMatchObject({ status: 'cancelled' })
   })
