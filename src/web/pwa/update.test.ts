@@ -83,4 +83,27 @@ describe('app update', () => {
     expect(update).toHaveBeenCalledOnce()
     vi.unstubAllGlobals()
   })
+
+  it('looks for a new version every hour while the app stays open', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => {} })
+    const { store, activate, reload, options } = setup()
+    // Without a connection the check fails: the next hour tries again.
+    const update = vi.fn(async () => Promise.reject(new Error('offline')))
+
+    options().onRegisteredSW('/sw.js', { update })
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000 - 1)
+    expect(update).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(update).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(store.getState()).toBe('current')
+    expect(activate).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 })

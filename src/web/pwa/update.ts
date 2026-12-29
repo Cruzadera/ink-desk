@@ -9,6 +9,9 @@ export interface RegisterOptions {
 /** `registerSW` of the PWA plugin: it returns the call that activates the waiting version. */
 type Register = (options: RegisterOptions) => () => Promise<void>
 
+/** How often an app left open looks for a new version. */
+const CHECK_EVERY = 60 * 60 * 1000
+
 /** A new version waits until the user accepts it: a reload on its own would lose typed text. */
 export function createUpdateStore(reload: () => void = () => location.reload()) {
   let state: UpdateState = 'current'
@@ -38,11 +41,14 @@ export function createUpdateStore(reload: () => void = () => location.reload()) 
         },
         onRegisteredSW(_, registration) {
           if (!registration) return
-          // An installed app stays open for days: look again each time it comes back to the front.
+          // It fails without a connection or a session; the next check tries again.
+          const check = () => void registration.update().catch(() => {})
+          // An installed app stays open for days: look again each time it comes back to the front,
+          // and every so often in case it never leaves it.
           document.addEventListener('visibilitychange', () => {
-            // It fails without a connection or a session; the next return tries again.
-            if (document.visibilityState === 'visible') registration.update().catch(() => {})
+            if (document.visibilityState === 'visible') check()
           })
+          setInterval(check, CHECK_EVERY)
         },
       })
     },
