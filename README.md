@@ -24,7 +24,7 @@ npm run dev
 ```
 
 Open http://localhost:5173. The agenda opens first; the screens of the sketches are still empty placeholders.
-**Ajustes** (`/settings`) reports that the server is available in the `local` environment and holds the image upload, and
+**Ajustes** (`/settings`) reports that the server is available in the `local` environment, and
 http://localhost:5173/api/health returns `{"status":"ok","environment":"local"}`.
 
 To try the production build, including the service worker (its API stays closed without Cloudflare Access,
@@ -40,6 +40,11 @@ npm run preview
 **Ajustes** shows the steps to add the app to the home screen of an iPhone or iPad. Only the app itself is cached:
 data and images always come from the server, and nothing can be saved without a connection. A new version waits
 until **Actualizar** is tapped; the app looks for one each time it returns to the front.
+
+## Import from Google Calendar
+
+**Ajustes**, **Importar citas** brings in, once, the appointments of a calendar export (`.ics`): see
+[docs/calendar-import.md](docs/calendar-import.md).
 
 ## Checks
 

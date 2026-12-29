@@ -1,13 +1,12 @@
-import { useState } from 'react'
 import { Agenda } from './agenda/Agenda'
 import { EditAppointment, NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
 import { Earnings } from './earnings/Earnings'
 import { HealthStatus } from './HealthStatus'
-import { Images } from './images/Images'
+import { CalendarImport } from './import/CalendarImport'
 import { Layout } from './Layout'
 import { InstallGuide, isInstalled } from './pwa/views'
-import { usePath } from './router'
+import { Link, usePath } from './router'
 import { EditProject, NewProject, ProjectPage } from './projects/Projects'
 import { matchRoute, type ScreenName } from './routes'
 import { NotFound } from './screens'
@@ -53,6 +52,8 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <NewAppointment key={id} projectId={id} />
     case 'earnings':
       return <Earnings />
+    case 'calendar-import':
+      return <CalendarImport />
     default:
       return <NotFound />
   }
@@ -62,8 +63,6 @@ export function App() {
   const health = useHealth()
   const path = usePath()
   const screen = matchRoute(path)
-  const [wasReady, setWasReady] = useState(false)
-  if (health.kind === 'ok' && !wasReady) setWasReady(true)
   const locked = health.kind === 'signed-out' || health.kind === 'forbidden'
 
   return (
@@ -82,8 +81,13 @@ export function App() {
             <section className="card" aria-labelledby="install-title">
               <InstallGuide installed={isInstalled()} />
             </section>
-            {/* Stays once shown: losing the connection must not take the retry away. */}
-            {wasReady && <Images />}
+            <section className="card" aria-labelledby="import-title">
+              <h2 id="import-title">Google Calendar</h2>
+              <p>Trae una sola vez las citas que ya tienes apuntadas.</p>
+              <Link to="/settings/import" className="button">
+                Importar citas
+              </Link>
+            </section>
           </div>
         </>
       ) : (

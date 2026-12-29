@@ -17,6 +17,7 @@ const ROUTES = [
   ['/projects/:id/edit', 'edit-project'],
   ['/earnings', 'earnings'],
   ['/settings', 'settings'],
+  ['/settings/import', 'calendar-import'],
 ] as const
 
 export type ScreenName = (typeof ROUTES)[number][1] | 'not-found'

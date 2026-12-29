@@ -36,7 +36,7 @@ export function whatsappUrl(phone: string): string | null {
 }
 
 /** Lower case and without accents, so "lucia" finds "Lucía". */
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
