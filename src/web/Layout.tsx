@@ -40,7 +40,7 @@ const SECTIONS: { to: string; label: string; screens: ScreenName[]; icon: IconNa
     ],
     icon: 'person',
   },
-  { to: '/settings', label: 'Ajustes', screens: ['settings'], icon: 'settings' },
+  { to: '/settings', label: 'Ajustes', screens: ['settings', 'calendar-import'], icon: 'settings' },
 ]
 
 const PENDING = { uploading: 'Subiendo imagen…', failed: 'Hay una imagen sin subir' }
@@ -78,16 +78,14 @@ export function Layout({ screen, children }: { screen: ScreenName; children: Rea
           uploading={upload.kind === 'uploading'}
           onUpdate={updateStore.apply}
         />
-        {pending && screen !== 'settings' && (
+        {pending && (
           <p role="status">
-            {/* A session or tattoo upload is followed on its own screen, the rest in Settings. */}
+            {/* A session or tattoo upload is followed on its own screen. */}
             <Link
               to={
                 upload.appointmentId
                   ? `/appointments/${upload.appointmentId}`
-                  : upload.projectId
-                    ? `/projects/${upload.projectId}`
-                    : '/settings'
+                  : `/projects/${upload.projectId}`
               }
             >
               {pending}

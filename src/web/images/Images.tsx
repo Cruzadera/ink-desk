@@ -15,16 +15,15 @@ const EXTENSIONS = {
 // Listing HEIC keeps iOS from converting it, so the original arrives untouched.
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif'
 
-async function listImages(projectId?: string): Promise<StoredImage[]> {
-  const path = projectId ? `/projects/${encodeURIComponent(projectId)}/images` : '/images'
-  const response = await request(path)
+async function listImages(projectId: string): Promise<StoredImage[]> {
+  const response = await request(`/projects/${encodeURIComponent(projectId)}/images`)
   if (!response.ok) throw new Error(`Image list failed with ${response.status}`)
   return (await response.json()) as StoredImage[]
 }
 
 interface Props {
-  /** Shows and uploads the images of one tattoo; without it, all of them. */
-  projectId?: string
+  /** The tattoo whose images are shown and uploaded. */
+  projectId: string
   finalImageId?: string | null
   onFinal?: (imageId: string | null) => void
   /** Shows and uploads the progress photos of one session of that tattoo. */
@@ -96,7 +95,7 @@ export function Images({ projectId, finalImageId, onFinal, appointmentId, readOn
 
   return (
     <>
-      {projectId && !appointmentId && (
+      {!appointmentId && (
         <section className="card hero" aria-label="Diseño final">
           {finalImageId ? (
             <button type="button" onClick={() => final && setOpen(final)}>
@@ -117,13 +116,7 @@ export function Images({ projectId, finalImageId, onFinal, appointmentId, readOn
       {/* Only to look at, an empty window would say nothing. */}
       {(!readOnly || listed.length > 0 || listFailed) && (
         <section className="card attachments" aria-labelledby={titleId}>
-          <h2 id={titleId}>
-            {appointmentId
-              ? 'Fotos de la sesión'
-              : projectId
-                ? 'Referencias y bocetos'
-                : 'Imágenes'}
-          </h2>
+          <h2 id={titleId}>{appointmentId ? 'Fotos de la sesión' : 'Referencias y bocetos'}</h2>
           {!readOnly && (
             <>
               <div className="upload">
