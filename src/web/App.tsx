@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { Agenda } from './agenda/Agenda'
 import { EditAppointment, NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
 import { HealthStatus } from './HealthStatus'
-import { Images } from './images/Images'
 import { Layout } from './Layout'
 import { InstallGuide, isInstalled } from './pwa/views'
 import { usePath } from './router'
@@ -59,8 +57,6 @@ export function App() {
   const health = useHealth()
   const path = usePath()
   const screen = matchRoute(path)
-  const [wasReady, setWasReady] = useState(false)
-  if (health.kind === 'ok' && !wasReady) setWasReady(true)
   const locked = health.kind === 'signed-out' || health.kind === 'forbidden'
 
   return (
@@ -79,8 +75,6 @@ export function App() {
             <section className="card" aria-labelledby="install-title">
               <InstallGuide installed={isInstalled()} />
             </section>
-            {/* Stays once shown: losing the connection must not take the retry away. */}
-            {wasReady && <Images />}
           </div>
         </>
       ) : (

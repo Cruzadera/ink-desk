@@ -24,7 +24,7 @@ npm run dev
 ```
 
 Open http://localhost:5173. The agenda opens first; the screens of the sketches are still empty placeholders.
-**Ajustes** (`/settings`) reports that the server is available in the `local` environment and holds the image upload, and
+**Ajustes** (`/settings`) reports that the server is available in the `local` environment, and
 http://localhost:5173/api/health returns `{"status":"ok","environment":"local"}`.
 
 To try the production build, including the service worker (its API stays closed without Cloudflare Access,
