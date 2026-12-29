@@ -93,6 +93,18 @@ describe('YearCard', () => {
     expect(yearCard({ date: '2026-03-10', back: 1 })).not.toContain('aria-current')
   })
 
+  it.each([
+    ['next to the largest, only the largest', [0, 30_000, 20_000], ['300 €']],
+    ['apart from it, both', [30_000, 0, 20_000], ['300 €', '200 €']],
+  ])('labels the largest and the current month: %s', (_, first, shown) => {
+    const months = [...first, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    const markup = yearCard({ earnings: { totalCents: 50_000, completed: 2, unpriced: 0, months } })
+
+    expect([...markup.matchAll(/<b class="shown">([^<]*)</g)].map((match) => match[1])).toEqual(
+      shown,
+    )
+  })
+
   it('moves to later years only up to the current one', () => {
     const next = /<button[^>]*aria-label="Año siguiente"[^>]*>/
 

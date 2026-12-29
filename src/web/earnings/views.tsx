@@ -136,11 +136,13 @@ interface ChartProps {
   current?: number
 }
 
-/** One bar a month. The largest and the current one show their amount; the rest, on pointing. */
+/** One bar a month. The largest and the current one show their amount; the rest, on pointing.
+ * Beside the largest, the current one does too: two amounts there would overlap. */
 function YearChart({ year, months, current }: ChartProps) {
   const lines = chartScale(Math.max(...months))
   const top = lines.at(-1)!
   const largest = months.indexOf(Math.max(...months))
+  const labelled = Math.abs((current ?? largest) - largest) > 1 ? [largest, current] : [largest]
   return (
     <div className="chart">
       <div className="chart-lines" aria-hidden="true">
@@ -160,7 +162,7 @@ function YearChart({ year, months, current }: ChartProps) {
           >
             <span className="chart-column" aria-hidden="true">
               <i style={{ height: `${(cents / top) * 100}%` }}>
-                <b className={cents > 0 && (month === largest || month === current) ? 'shown' : ''}>
+                <b className={cents > 0 && labelled.includes(month) ? 'shown' : ''}>
                   {formatPrice(cents)}
                 </b>
               </i>

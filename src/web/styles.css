@@ -1456,6 +1456,10 @@ label {
     padding: 0.75rem;
   }
 
+  .split:not(.open) .rows a:focus-visible {
+    outline-offset: -0.25rem;
+  }
+
   .split:not(.open) .rows .thumb {
     width: 100%;
     font-size: 2rem;
@@ -1508,7 +1512,10 @@ label {
 
   .split.editing .card.form {
     box-sizing: border-box;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(14rem, calc(50% - 0.75rem))), 1fr)
+    );
     align-content: start;
     column-gap: 1.5rem;
     padding: 2rem;
@@ -1527,7 +1534,7 @@ label {
   .split.editing .card.form > .button[type='submit'] {
     grid-column: 1 / -1;
     justify-self: end;
-    min-width: 16rem;
+    min-width: min(16rem, 100%);
   }
 
   .split.editing .card.form .field select {
@@ -1562,8 +1569,8 @@ label {
     scrollbar-width: thin;
   }
 
-  .split-list:not(.agenda-list) > .card.flush > .rows:is(:hover, :focus-within),
-  .split.editing .split-detail > .card.flush > .rows:is(:hover, :focus-within) {
+  .split-list:not(.agenda-list) > .card.flush > .rows:is(:hover, :has(:focus-visible)),
+  .split.editing .split-detail > .card.flush > .rows:is(:hover, :has(:focus-visible)) {
     scrollbar-color: var(--control) transparent;
   }
 
@@ -1623,18 +1630,13 @@ label {
   .card.month {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 13rem);
-    min-height: 34rem;
+    min-height: max(34rem, calc(100dvh - 13rem));
   }
 
+  /* The weeks share the spare height; a full day makes its week taller, never hidden. */
   .month ul {
     flex: 1;
-    grid-auto-rows: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  .month li {
-    overflow: hidden;
+    grid-auto-rows: auto;
   }
 
   .month-items {

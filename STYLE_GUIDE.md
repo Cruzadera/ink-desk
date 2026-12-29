@@ -115,8 +115,8 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 - A form opens beside its list (clients, or the day of the agenda), with its fields in two columns
   and the longer ones across. Its way back stays, and the list's action gives up the gold.
 - Ingresos adds the year: a bar for each month, in ink, beside the week and the month, with arrows
-  to earlier years. The largest and the current month show their amount; the rest, on pointing or
-  focusing. It is only on the computer.
+  to earlier years. The largest and the current month show their amount (only the largest when they are
+  neighbours); the rest, on pointing or focusing. It is only on the computer.
 - Settings are two by two.
 
 Respect the safe area insets and check that nothing scrolls sideways at 390px.
