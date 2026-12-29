@@ -11,12 +11,15 @@ const LISTED = 'SELECT value FROM json_each(?1)'
 /** R2 removes up to this many files per call. */
 const MAX_KEYS = 1000
 
-/** What deleting the client would remove. Uploads that never finished are not shown anywhere. */
+/**
+ * What deleting the client would remove. Unfinished uploads count too: a deletion that failed
+ * leaves its images like that.
+ */
 export const clientContents = (env: ApiEnv, clientId: string) =>
   env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM projects WHERE client_id = ?1) AS tattoos,
        (SELECT COUNT(*) FROM appointments WHERE project_id IN (${TATTOOS})) AS appointments,
-       (SELECT COUNT(*) FROM images WHERE status = 'ready' AND id IN (${IMAGES})) AS images`,
+       (SELECT COUNT(*) FROM images WHERE id IN (${IMAGES})) AS images`,
   )
     .bind(clientId)
     .first<ClientContents>()

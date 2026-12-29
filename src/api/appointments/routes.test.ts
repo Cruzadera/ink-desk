@@ -478,6 +478,36 @@ describe('appointments', () => {
       ])
     })
 
+    it('leaves the other sessions and their photos as they were', async () => {
+      const appointment = await stored()
+      await addPhoto(appointment)
+      const other = (await (
+        await post({
+          ...booking(),
+          clientId: undefined,
+          projectId: appointment.projectId,
+          time: '19:00',
+        })
+      ).json()) as Appointment
+      await env.DB.prepare(
+        `INSERT INTO images VALUES ('photo-2', 'reference', 'image/png', 1, 1, 1, 'ready', '2027-01-05')`,
+      ).run()
+      await env.DB.prepare('INSERT INTO project_images VALUES (?, ?)')
+        .bind('photo-2', other.projectId)
+        .run()
+      await env.DB.prepare('INSERT INTO appointment_images VALUES (?, ?)')
+        .bind('photo-2', other.id)
+        .run()
+
+      expect((await remove(appointment.id)).status).toBe(204)
+
+      expect((await read(`/appointments/${other.id}`)).status).toBe(200)
+      expect(await (await read(`/projects/${appointment.projectId}/images`)).json()).toMatchObject([
+        { id: 'photo-2', appointmentId: other.id },
+        { id: 'photo-1', appointmentId: null },
+      ])
+    })
+
     it('refuses one changed since it was opened, keeping it and its photos', async () => {
       const appointment = await stored()
       await addPhoto(appointment)

@@ -16,6 +16,13 @@ export const FAILURES: Record<Failure, string> = {
   error: 'No hay conexión con el servidor. Inténtalo de nuevo.',
 }
 
+/** A deletion that stopped halfway is finished by repeating it. */
+export const DELETION_FAILURES: Record<Failure, string> = {
+  ...FAILURES,
+  error:
+    'No se ha podido borrar del todo y puede que sus imágenes ya no se vean. Vuelve a intentarlo.',
+}
+
 interface ListProps {
   /** Listed clients bring their image and tattoo count; duplicate warnings do not. */
   clients: (Client & Partial<ListedClient>)[]

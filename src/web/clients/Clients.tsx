@@ -18,7 +18,7 @@ import {
   type Loaded,
 } from './api'
 import { ClientForm } from './ClientForm'
-import { ClientDeletion, ClientList, ClientRecord, FAILURES } from './views'
+import { ClientDeletion, ClientList, ClientRecord, DELETION_FAILURES, FAILURES } from './views'
 
 function ClientSearch({ selected, revision }: { selected?: string; revision: number }) {
   const [query, setQuery] = useState('')
@@ -167,7 +167,11 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
     setDeletion((asked) => ({ ...asked, error: undefined, busy: true }))
     const result = await deleteClient(id)
     if (result.kind !== 'deleted') {
-      return setDeletion((asked) => ({ ...asked, error: FAILURES[result.kind], busy: false }))
+      return setDeletion((asked) => ({
+        ...asked,
+        error: DELETION_FAILURES[result.kind],
+        busy: false,
+      }))
     }
     onChanged()
     navigate('/clients', true)

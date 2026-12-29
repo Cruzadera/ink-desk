@@ -272,13 +272,13 @@ describe('clients', () => {
       },
     })
 
-    it('says what would be removed, without abandoned uploads', async () => {
+    it('says everything that would be removed, unfinished uploads too', async () => {
       const client = await withHistory('Lucía', '600 11 22 33')
       await addImage('abandoned', client.project, 'pending')
 
       const response = await request(`/${client.id}/deletion`)
 
-      expect(await response.json()).toEqual({ tattoos: 1, appointments: 1, images: 2 })
+      expect(await response.json()).toEqual({ tattoos: 1, appointments: 1, images: 3 })
       expect((await rows())[0]).toBe(1)
     })
 
@@ -339,6 +339,16 @@ describe('clients', () => {
       expect((await remove(client.id)).status).toBe(204)
       expect(await rows()).toEqual([0, 0, 0, 0, 0, 0])
       expect(await storedFiles(client.images)).toEqual([])
+    })
+
+    it('still states the images after a failed deletion', async () => {
+      const client = await withHistory('Lucía', '600 11 22 33')
+      const failing = beforeRemoving(() => Promise.reject(new Error('R2 is down')))
+      expect((await remove(client.id, failing)).status).toBe(503)
+
+      const response = await request(`/${client.id}/deletion`)
+
+      expect(await response.json()).toEqual({ tattoos: 1, appointments: 1, images: 2 })
     })
 
     it('does not leave behind an image added while it was deleting', async () => {

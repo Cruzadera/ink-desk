@@ -1,4 +1,4 @@
--- Tattoo projects (APP-07). Projects are archived through their status, never deleted.
+-- Tattoo projects (APP-07). Archived through their status, and deleted only with their client.
 -- Created after images and clients: a dump only loads back with parents first.
 CREATE TABLE projects (
   id TEXT PRIMARY KEY,

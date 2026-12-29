@@ -27,9 +27,10 @@ export function ConfirmDelete(props: Props) {
       ref={dialog}
       className="confirm"
       aria-labelledby={titleId}
-      // Escape does not hide a deletion that is under way.
+      // Escape does not hide a deletion that is under way. A browser may close the dialog anyway
+      // on a second press, so it opens again.
       onCancel={(event) => busy && event.preventDefault()}
-      onClose={onCancel}
+      onClose={() => (busy ? dialog.current?.showModal() : onCancel())}
     >
       <h2 id={titleId}>{title}</h2>
       {children}
