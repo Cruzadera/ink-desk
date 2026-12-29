@@ -33,7 +33,7 @@ Fields as drawn in the sketches, with what the artist requires to book.
 
 | Record | Fields in the sketches | Status |
 |---|---|---|
-| Client | Name, phone, notes | Name and phone required; notes optional |
+| Client | Name, phone, notes | Name required; phone (since #53) and notes optional |
 | Tattoo | Idea, body placement, size, reference images, agreed details | All optional |
 | Appointment | Date, start time, duration, status (pending, confirmed, done), notes for the day | Date, start time and duration required; the rest optional |
 

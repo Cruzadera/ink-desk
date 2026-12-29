@@ -32,10 +32,13 @@ describe('calendar import preview', () => {
     expect(matchRoute('/settings/import')).toBe('calendar-import')
   })
 
-  it('says what is missing and does not let it be ticked', () => {
-    const markup = view({ kind: 'incomplete', missing: ['phone'] })
+  it.each<[State, string]>([
+    [{ kind: 'incomplete', missing: ['name'] }, 'Falta el nombre.'],
+    [{ kind: 'incomplete', missing: ['phone'] }, 'El teléfono no es válido: corrígelo o bórralo.'],
+  ])('says what is wrong and does not let it be ticked', (state, message) => {
+    const markup = view(state)
 
-    expect(markup).toContain('Falta un teléfono válido.')
+    expect(markup).toContain(message)
     expect(markup).toMatch(/type="checkbox" disabled=""/)
   })
 
@@ -51,6 +54,51 @@ describe('calendar import preview', () => {
 
   it('ticks an entry without warnings', () => {
     expect(view({ kind: 'ready', sameStart: [], sharedPhone: [] })).toContain('checked=""')
+  })
+
+  const ready = { kind: 'ready', sameStart: [], sharedPhone: [] } as const
+
+  it('asks for the phone as optional', () => {
+    expect(view({ ...ready, sameStart: [], sharedPhone: [] })).toContain('Teléfono (opcional)')
+  })
+
+  it.each([
+    ['+34600112233', 'Se añadirá al cliente que ya existe: Lucía Pérez (+34600112233).'],
+    ['', 'Se añadirá al cliente que ya existe: Lucía Pérez (sin teléfono).'],
+  ])('says which client with phone "%s" an entry joins', (phone, message) => {
+    const markup = view({
+      ...ready,
+      sameStart: [],
+      sharedPhone: [],
+      namesake: { kind: 'existing', name: 'Lucía Pérez', phone },
+    })
+
+    expect(markup).toContain(message)
+    expect(markup).toContain('checked=""')
+  })
+
+  it('says which entries of the file share a new client', () => {
+    const markup = view({
+      ...ready,
+      sameStart: [],
+      sharedPhone: [],
+      namesake: { kind: 'file', name: 'Lucía' },
+    })
+
+    expect(markup).toContain('Irá al mismo cliente que las demás citas de Lucía de este archivo.')
+    expect(markup).toContain('checked=""')
+  })
+
+  it('leaves unticked an entry whose name several clients have', () => {
+    const markup = view({
+      ...ready,
+      sameStart: [],
+      sharedPhone: [],
+      namesake: { kind: 'several', name: 'Lucía' },
+    })
+
+    expect(markup).toContain('Hay varios clientes con el nombre Lucía.')
+    expect(markup).not.toContain('checked=""')
   })
 
   it('shows why an event cannot be imported', () => {

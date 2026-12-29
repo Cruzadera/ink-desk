@@ -71,7 +71,7 @@ describe('calendar import', () => {
   it('imports the complete entries with their clients, tattoos and times', async () => {
     const results = await importAll(await readDrafts(await example()))
 
-    expect(results.map((result) => result.outcome)).toEqual(['saved', 'saved', 'saved', 'saved'])
+    expect(results.map((result) => result.outcome)).toEqual(Array(5).fill('saved'))
     const pending = { status: 'pending', price: null }
     const lucia = {
       name: 'Lucía Ficticia',
@@ -88,6 +88,13 @@ describe('calendar import', () => {
         startsAt: '2027-01-15T09:30:00.000Z',
       },
       {
+        name: 'Iker Demo',
+        phone: '',
+        description: 'Falta el teléfono',
+        ...pending,
+        startsAt: '2027-01-20T17:00:00.000Z',
+      },
+      {
         name: 'Nora Ejemplo',
         phone: '+34622334455',
         description: 'Rosa en el hombro, línea fina',
@@ -96,24 +103,171 @@ describe('calendar import', () => {
       },
       { ...lucia, ...pending, startsAt: '2027-04-05T15:00:00.000Z' },
     ])
-    expect([await count('clients'), await count('projects')]).toEqual([3, 3])
+    expect([await count('clients'), await count('projects')]).toEqual([4, 4])
   })
 
   it('lists what cannot be imported, with the reason', async () => {
     const states = await preview(await readDrafts(await example()))
 
     expect(states.slice(4)).toEqual([
-      { kind: 'incomplete', missing: ['phone'] },
+      { kind: 'ready', sameStart: [], sharedPhone: [] },
       { kind: 'skipped', reason: 'all-day' },
     ])
   })
 
-  it('imports an entry once its missing data is filled in', async () => {
+  it('wants a name, and a phone only if valid when there is one', async () => {
+    const [iker] = await only('Iker Demo')
+
+    const states = await preview([
+      { ...iker!, name: ' ' },
+      { ...iker!, phone: '12345' },
+    ])
+
+    expect(states).toEqual([
+      { kind: 'incomplete', missing: ['name'] },
+      { kind: 'incomplete', missing: ['phone'] },
+    ])
+  })
+
+  it('takes a phone typed in the preview', async () => {
     const [iker] = await only('Iker Demo')
 
     await importAll([{ ...iker!, phone: '655 66 77 88' }])
 
     expect(await appointments()).toMatchObject([{ name: 'Iker Demo', phone: '+34655667788' }])
+  })
+
+  const insertClient = (id: string, name: string, phone = '', archived = 0) =>
+    env.DB.prepare(
+      "INSERT INTO clients (id, name, phone, archived, created_at) VALUES (?, ?, ?, ?, '')",
+    )
+      .bind(id, name, phone, archived)
+      .run()
+
+  /** Entries of the same person, without a phone, on different days. */
+  async function noPhone(...names: string[]) {
+    const [iker] = await only('Iker Demo')
+    return names.map((name, index) => ({
+      ...iker!,
+      id: crypto.randomUUID(),
+      name,
+      date: `2027-02-0${index + 1}`,
+    }))
+  }
+
+  it('gives one client to several entries with the same name and no phone', async () => {
+    const drafts = await noPhone('Iker Demo', 'iker demo')
+
+    const states = await preview(drafts)
+    await saveEntries(accepted(drafts, states, {}))
+
+    expect(states).toMatchObject([
+      { namesake: { kind: 'file', name: 'Iker Demo' } },
+      { namesake: { kind: 'file', name: 'iker demo' } },
+    ])
+    expect([await count('clients'), await count('appointments')]).toEqual([1, 2])
+  })
+
+  it.each([
+    ['+34600112233', 0],
+    ['', 0],
+    ['+34600112233', 1],
+  ])(
+    'joins an entry without a phone to the client of that name (phone "%s", archived %i)',
+    async (phone, archived) => {
+      await insertClient('c', 'Íker Demo', phone, archived)
+      const drafts = await noPhone('iker demo')
+
+      const states = await preview(drafts)
+      await saveEntries(accepted(drafts, states, {}))
+
+      expect(states).toEqual([
+        {
+          kind: 'ready',
+          sameStart: [],
+          sharedPhone: [],
+          namesake: { kind: 'existing', name: 'Íker Demo', phone },
+        },
+      ])
+      expect([await count('clients'), await count('appointments')]).toEqual([1, 1])
+    },
+  )
+
+  it('does not take a missing phone as a shared one', async () => {
+    await insertClient('c', 'Vera')
+
+    const states = await preview(await noPhone('Iker Demo', 'Nora'))
+
+    expect(states).toEqual([
+      { kind: 'ready', sameStart: [], sharedPhone: [] },
+      { kind: 'ready', sameStart: [], sharedPhone: [] },
+    ])
+  })
+
+  it('warns in the preview about the phone of an archived client', async () => {
+    await insertClient('c', 'Vera', '+34622334455', 1)
+
+    expect(await preview(await only('Nora Ejemplo'))).toMatchObject([{ sharedPhone: ['Vera'] }])
+  })
+
+  it('leaves unticked a name several clients have, and creates one more if ticked', async () => {
+    await insertClient('a', 'Iker Demo')
+    await insertClient('b', 'Iker Demo', '+34600112233')
+    const drafts = await noPhone('Iker Demo', 'Iker Demo')
+
+    const states = await preview(drafts)
+    expect(states).toMatchObject([
+      { namesake: { kind: 'several' } },
+      { namesake: { kind: 'several' } },
+    ])
+    expect(accepted(drafts, states, {})).toEqual([])
+    const refused = await saveEntries([
+      { draft: drafts[0]!, allowSameStart: false, allowSharedPhone: false, allowSharedName: false },
+    ])
+    expect(refused[0]!.outcome).toBe('shared-name')
+    expect([await count('clients'), await count('appointments')]).toEqual([2, 0])
+
+    const ticks = { [drafts[0]!.id]: true, [drafts[1]!.id]: true }
+    await saveEntries(accepted(drafts, states, ticks))
+    expect([await count('clients'), await count('appointments')]).toEqual([3, 2])
+  })
+
+  it('joins an entry without a phone to the one of the file that has it, in any order', async () => {
+    const [plain, other] = await noPhone('Iker Demo', 'Iker Demo')
+    const drafts = [plain!, { ...other!, phone: '655667788' }]
+
+    await importAll(drafts)
+
+    expect([await count('clients'), await count('appointments')]).toEqual([1, 2])
+    expect(await appointments()).toMatchObject([{ phone: '+34655667788' }, {}])
+  })
+
+  it('counts the clients the file would create for a name', async () => {
+    const [plain, one, two] = await noPhone('Iker Demo', 'Iker Demo', 'Iker Demo')
+
+    const states = await preview([
+      plain!,
+      { ...one!, phone: '655667788' },
+      { ...two!, phone: '633445566' },
+    ])
+
+    expect(states[0]).toMatchObject({ namesake: { kind: 'several' } })
+  })
+
+  it('adds nothing when entries without a phone are imported again', async () => {
+    const drafts = await noPhone('Iker Demo', 'Iker Demo')
+    await importAll(drafts)
+
+    expect(await preview(drafts)).toEqual([{ kind: 'imported' }, { kind: 'imported' }])
+    await saveEntries(
+      drafts.map((draft) => ({
+        draft,
+        allowSameStart: true,
+        allowSharedPhone: true,
+        allowSharedName: true,
+      })),
+    )
+    expect([await count('clients'), await count('appointments')]).toEqual([1, 2])
   })
 
   it('does not duplicate anything when the file is imported again', async () => {
@@ -126,18 +280,18 @@ describe('calendar import', () => {
     const again = await readDrafts(await example())
     const results = await saveEntries(
       again
-        .filter((draft) => !draft.skipped && draft.phone)
-        .map((draft) => ({ draft, allowSameStart: true, allowSharedPhone: true })),
+        .filter((draft) => !draft.skipped)
+        .map((draft) => ({
+          draft,
+          allowSameStart: true,
+          allowSharedPhone: true,
+          allowSharedName: true,
+        })),
     )
 
-    expect(results.map((result) => result.outcome)).toEqual([
-      'already',
-      'already',
-      'already',
-      'already',
-    ])
+    expect(results.map((result) => result.outcome)).toEqual(Array(5).fill('already'))
     expect([await count('appointments'), await count('clients'), await count('projects')]).toEqual([
-      4, 3, 3,
+      5, 4, 4,
     ])
   })
 
@@ -172,7 +326,7 @@ describe('calendar import', () => {
     expect(accepted([other], states, {})).toEqual([])
 
     const refused = await saveEntries([
-      { draft: other, allowSameStart: false, allowSharedPhone: false },
+      { draft: other, allowSameStart: false, allowSharedPhone: false, allowSharedName: false },
     ])
     expect(refused[0]!.outcome).toBe('same-start')
     expect(await count('appointments')).toBe(1)
@@ -199,7 +353,7 @@ describe('calendar import', () => {
     const states = await preview(drafts)
     expect(states).toEqual([{ kind: 'ready', sameStart: [], sharedPhone: ['Vera'] }])
     const refused = await saveEntries([
-      { draft: drafts[0]!, allowSameStart: false, allowSharedPhone: false },
+      { draft: drafts[0]!, allowSameStart: false, allowSharedPhone: false, allowSharedName: false },
     ])
     expect(refused[0]!.outcome).toBe('shared-phone')
     expect([await count('clients'), await count('appointments')]).toEqual([1, 0])

@@ -254,7 +254,7 @@ describe('after a deletion', () => {
       // The stand-in table is not part of the app, which would empty it too.
       await env.DB.prepare('DELETE FROM client_images').run()
       await env.DB.prepare('INSERT INTO clients VALUES (?, ?, ?, ?, ?, ?)')
-        .bind('client-2', 'Marta', '+34600445566', '', 0, '2026-12-28')
+        .bind('client-2', 'Marta', '', '', 0, '2026-12-28')
         .run()
       const response = await app.request(
         'http://localhost/api/clients/client-1',
@@ -279,7 +279,7 @@ describe('after a deletion', () => {
     expect(manifest.files.map((file) => file.key)).toEqual([`images/${PENDING}/view`])
     await withApp(clean, async (env) => {
       const clients = await app.request('http://localhost/api/clients', {}, env)
-      expect(await clients.json()).toMatchObject([{ name: 'Marta' }])
+      expect(await clients.json()).toMatchObject([{ name: 'Marta', phone: '' }])
     })
   }, 90_000)
 })

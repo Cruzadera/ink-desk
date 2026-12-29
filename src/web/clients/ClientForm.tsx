@@ -30,7 +30,7 @@ export function ClientForm({ client, onSaved }: Props) {
     setMatches([])
     setPhoneLeft(true)
     if (!name.trim()) return setError('Escribe el nombre.')
-    if (!normalizePhone(phone)) return setError(null)
+    if (phone.trim() && !normalizePhone(phone)) return setError(null)
     setError(null)
     setSaving(true)
     const result = await saveClient({ name, phone, notes, allowDuplicate }, client?.id)
@@ -59,15 +59,14 @@ export function ClientForm({ client, onSaved }: Props) {
         />
       </label>
       <label className="field">
-        Teléfono
+        Teléfono (opcional)
         <input
           type="tel"
           value={phone}
-          required
           autoComplete="off"
           aria-invalid={phoneError}
           aria-describedby={phoneError ? phoneErrorId : undefined}
-          onBlur={() => setPhoneLeft(phone !== '')}
+          onBlur={() => setPhoneLeft(true)}
           onChange={(event) => {
             if (!takesPhone(event.target.value, phone)) return
             setPhone(event.target.value)
