@@ -128,6 +128,19 @@ export const formatWeek = (date: string) => {
   return weekRange.formatRange(asDate(week[0]!), asDate(week[6]!))
 }
 
+const weekRangeWithYear = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** For periods far enough back that the year is not obvious. */
+export const formatWeekWithYear = (date: string) => {
+  const week = weekOf(date)
+  return weekRangeWithYear.formatRange(asDate(week[0]!), asDate(week[6]!))
+}
+
 /** Cents of a price typed in euros, null when left empty, undefined when it is not a price. */
 export function parsePrice(typed: string): number | null | undefined {
   const compact = typed.replace(/[\s€]/g, '')

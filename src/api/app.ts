@@ -3,6 +3,7 @@ import type { Health } from '../shared/health'
 import { requireAllowedAccount, type ApiEnv } from './access'
 import { appointments } from './appointments/routes'
 import { clients } from './clients/routes'
+import { earnings } from './earnings/routes'
 import { images } from './images/routes'
 import { projects } from './projects/routes'
 
@@ -26,6 +27,7 @@ app.get('/login', (c) => c.redirect('/'))
 
 app.route('/appointments', appointments)
 app.route('/clients', clients)
+app.route('/earnings', earnings)
 app.route('/images', images)
 app.route('/projects', projects)
 

@@ -81,7 +81,9 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | Tablet   | 40rem or wider, not a computer              | Side rail headed by the logo          |
 | Computer | 64rem or wider, with a mouse (fine pointer) | Side bar headed by the logo, labelled |
 
-- The navigation has Agenda, Clientes and Ajustes.
+- The navigation has Agenda, Clientes, Ingresos and Ajustes.
+- Ingresos shows the week and the month, each with its own arrows to earlier ones; side by side
+  when they fit. It has no gold action.
 - The logo heads the navigation on a tablet and a computer, and the main screen on a phone.
 - The agenda shows a week strip and the appointments of one day. From 46rem wide the open
   appointment is beside them; on a phone it is its own screen.

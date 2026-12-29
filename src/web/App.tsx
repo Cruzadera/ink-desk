@@ -1,6 +1,7 @@
 import { Agenda } from './agenda/Agenda'
 import { EditAppointment, NewAppointment } from './appointments/Appointments'
 import { Clients, EditClient, NewClient } from './clients/Clients'
+import { Earnings } from './earnings/Earnings'
 import { HealthStatus } from './HealthStatus'
 import { CalendarImport } from './import/CalendarImport'
 import { Layout } from './Layout'
@@ -49,6 +50,8 @@ function content(screen: Exclude<ScreenName, 'settings'>, path: string) {
       return <NewAppointment key={id} clientId={id} />
     case 'project-appointment':
       return <NewAppointment key={id} projectId={id} />
+    case 'earnings':
+      return <Earnings />
     case 'calendar-import':
       return <CalendarImport />
     default:
