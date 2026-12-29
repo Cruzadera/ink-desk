@@ -11,9 +11,11 @@ import {
 import type { ApiEnv } from '../access'
 import { isJson, readJson } from '../json'
 import { COVER_IMAGE } from '../projects/covers'
+import { takenBy } from '../projects/kind'
 
 const SELECT = `SELECT a.id, a.project_id AS projectId, projects.client_id AS clientId,
-  c.name AS clientName, projects.description AS projectDescription, a.starts_at AS startsAt,
+  c.name AS clientName, projects.description AS projectDescription,
+  projects.multi_session AS multiSession, a.starts_at AS startsAt,
   a.price_cents AS priceCents, a.status, a.notes, a.version, ${COVER_IMAGE} AS coverImageId
   FROM appointments a
   JOIN projects ON projects.id = a.project_id
@@ -21,8 +23,28 @@ const SELECT = `SELECT a.id, a.project_id AS projectId, projects.client_id AS cl
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const findAppointment = (env: ApiEnv, id: string) =>
-  env.DB.prepare(`${SELECT} WHERE a.id = ?`).bind(id).first<Appointment>()
+/** SQLite has no booleans: they are read as 0 or 1. */
+type Row = Omit<Appointment, 'multiSession'> & { multiSession: number }
+
+const toAppointment = (row: Row): Appointment => ({
+  ...row,
+  multiSession: row.multiSession === 1,
+})
+
+async function findAppointment(env: ApiEnv, id: string) {
+  const row = await env.DB.prepare(`${SELECT} WHERE a.id = ?`).bind(id).first<Row>()
+  return row && toAppointment(row)
+}
+
+/** Whether that tattoo is of one session and another appointment than `id` holds it. */
+async function isTaken(env: ApiEnv, projectId: string, id: string) {
+  const row = await env.DB.prepare(`SELECT ${takenBy('?')} AS taken FROM projects WHERE id = ?`)
+    .bind(id, projectId)
+    .first<{ taken: number }>()
+  return row && row.taken === 1
+}
+
+const oneSession = (c: Context) => c.json({ error: 'one_session' }, 409)
 
 interface Booking {
   id: string
@@ -34,6 +56,7 @@ interface Booking {
   clientId: string | null
   /** Only for a new tattoo. */
   description: string
+  multiSession: boolean
   allowSameStart: boolean
 }
 
@@ -47,14 +70,14 @@ const isPrice = (value: unknown): value is number | null =>
 const text = (value: unknown) => (typeof value === 'string' ? value : null)
 
 function parseBooking(body: Record<string, unknown>): Booking | null {
-  const { priceCents = null, status = 'pending', description = '' } = body
+  const { priceCents = null, status = 'pending', description = '', multiSession = false } = body
   const id = text(body.id)
   const startsAt = toStartsAt(text(body.date) ?? '', text(body.time) ?? '')
   const projectId = text(body.projectId)
   const clientId = text(body.clientId)
   if (!id || !UUID.test(id) || !startsAt || typeof description !== 'string') return null
   if ((projectId === null) === (clientId === null)) return null
-  if (!isStatus(status) || !isPrice(priceCents)) return null
+  if (!isStatus(status) || !isPrice(priceCents) || typeof multiSession !== 'boolean') return null
   return {
     id,
     startsAt,
@@ -63,6 +86,7 @@ function parseBooking(body: Record<string, unknown>): Booking | null {
     projectId,
     clientId,
     description: description.trim(),
+    multiSession,
     allowSameStart: body.allowSameStart === true,
   }
 }
@@ -104,8 +128,8 @@ async function sameStart(env: ApiEnv, startsAt: string, id: string) {
     `${SELECT} WHERE a.starts_at = ? AND a.status != 'cancelled' AND a.id != ?`,
   )
     .bind(startsAt, id)
-    .all<Appointment>()
-  return results
+    .all<Row>()
+  return results.map(toAppointment)
 }
 
 /** Whether a stored appointment is what this request asks for. */
@@ -115,7 +139,9 @@ const isSameBooking = (saved: Appointment, booking: Booking) =>
   saved.status === booking.status &&
   (booking.projectId
     ? saved.projectId === booking.projectId
-    : saved.clientId === booking.clientId && saved.projectDescription === booking.description)
+    : saved.clientId === booking.clientId &&
+      saved.projectDescription === booking.description &&
+      saved.multiSession === booking.multiSession)
 
 /** A repeated request answers with what the first one saved, unless it now asks for something else. */
 const repeated = (c: Context, saved: Appointment, booking: Booking, status: 200 | 201) =>
@@ -136,8 +162,8 @@ appointments.get('/', async (c) => {
       `${SELECT} WHERE projects.client_id = ? ORDER BY a.starts_at DESC, a.created_at DESC`,
     )
       .bind(clientId)
-      .all<Appointment>()
-    return c.json(results)
+      .all<Row>()
+    return c.json(results.map(toAppointment))
   }
   if (!isDate(from) || !isDate(to) || from > to) return c.json({ error: 'invalid_request' }, 400)
   // The studio changes its clocks after 01:00, so every day has a midnight.
@@ -145,8 +171,8 @@ appointments.get('/', async (c) => {
     `${SELECT} WHERE a.starts_at >= ? AND a.starts_at < ? ORDER BY a.starts_at, a.created_at`,
   )
     .bind(toStartsAt(from, '00:00'), toStartsAt(addDays(to, 1), '00:00'))
-    .all<Appointment>()
-  return c.json(results)
+    .all<Row>()
+  return c.json(results.map(toAppointment))
 })
 
 appointments.get('/:id', async (c) => {
@@ -164,10 +190,14 @@ appointments.post('/', async (c) => {
   if (saved) return repeated(c, saved, booking, 200)
 
   const { DB } = c.env
-  const target = booking.projectId
-    ? DB.prepare('SELECT id FROM projects WHERE id = ?').bind(booking.projectId)
-    : DB.prepare('SELECT id FROM clients WHERE id = ?').bind(booking.clientId)
-  if (!(await target.first())) return c.json({ error: 'not_found' }, 404)
+  if (booking.projectId) {
+    const taken = await isTaken(c.env, booking.projectId, booking.id)
+    if (taken === null) return c.json({ error: 'not_found' }, 404)
+    if (taken && booking.status !== 'cancelled') return oneSession(c)
+  } else {
+    const client = DB.prepare('SELECT id FROM clients WHERE id = ?').bind(booking.clientId)
+    if (!(await client.first())) return c.json({ error: 'not_found' }, 404)
+  }
 
   if (!booking.allowSameStart) {
     // The same request may have been saved since it was looked up above.
@@ -177,24 +207,45 @@ appointments.post('/', async (c) => {
 
   const now = new Date().toISOString()
   const projectId = booking.projectId ?? crypto.randomUUID()
+  // Asked again by the insert: another booking may take a one-session tattoo meanwhile.
   const insert = DB.prepare(
     `INSERT INTO appointments (id, project_id, starts_at, price_cents, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-  ).bind(booking.id, projectId, booking.startsAt, booking.priceCents, booking.status, now)
+     SELECT ?, ?, ?, ?, ?, ? WHERE ? = 'cancelled' OR NOT EXISTS
+       (SELECT 1 FROM projects WHERE id = ? AND ${takenBy('?')})
+     ON CONFLICT (id) DO NOTHING`,
+  ).bind(
+    booking.id,
+    projectId,
+    booking.startsAt,
+    booking.priceCents,
+    booking.status,
+    now,
+    booking.status,
+    projectId,
+    booking.id,
+  )
 
   if (booking.projectId) await insert.run()
   else {
     // One transaction: a repeated request must not leave a second blank tattoo behind.
     await DB.batch([
       DB.prepare(
-        `INSERT INTO projects (id, client_id, description, created_at)
-         SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM appointments WHERE id = ?)`,
-      ).bind(projectId, booking.clientId, booking.description, now, booking.id),
+        `INSERT INTO projects (id, client_id, description, multi_session, created_at)
+         SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM appointments WHERE id = ?)`,
+      ).bind(
+        projectId,
+        booking.clientId,
+        booking.description,
+        Number(booking.multiSession),
+        now,
+        booking.id,
+      ),
       insert,
     ])
   }
   // Another request with this id may have been stored first.
-  return repeated(c, (await findAppointment(c.env, booking.id))!, booking, 201)
+  const stored = await findAppointment(c.env, booking.id)
+  return stored ? repeated(c, stored, booking, 201) : oneSession(c)
 })
 
 appointments.put('/:id', async (c) => {
@@ -212,6 +263,10 @@ appointments.put('/:id', async (c) => {
       : c.json({ error: 'changed', appointment: current }, 409)
   if (saved.version !== change.version) return outdated(saved)
 
+  // Back from being cancelled, it needs its tattoo to take it again.
+  const returns = saved.status === 'cancelled' && change.status !== 'cancelled'
+  if (returns && (await isTaken(c.env, saved.projectId, saved.id))) return oneSession(c)
+
   // Only a session that takes a start can collide: moved, or back from being cancelled.
   const takesStart =
     change.status !== 'cancelled' &&
@@ -221,17 +276,30 @@ appointments.put('/:id', async (c) => {
     if (matches.length > 0) return c.json({ error: 'same_start', matches }, 409)
   }
 
-  // The version is checked again by the update: another change may have arrived meanwhile.
+  // The version and the tattoo are checked again by the update: another change may have arrived.
   const { meta } = await c.env.DB.prepare(
     `UPDATE appointments SET starts_at = ?, price_cents = ?, status = ?, notes = ?,
-       version = version + 1 WHERE id = ? AND version = ?`,
+       version = version + 1
+     WHERE id = ? AND version = ? AND (status != 'cancelled' OR ? = 'cancelled' OR NOT EXISTS
+       (SELECT 1 FROM projects WHERE id = appointments.project_id AND ${takenBy('?')}))`,
   )
-    .bind(change.startsAt, change.priceCents, change.status, change.notes, saved.id, saved.version)
+    .bind(
+      change.startsAt,
+      change.priceCents,
+      change.status,
+      change.notes,
+      saved.id,
+      saved.version,
+      change.status,
+      saved.id,
+    )
     .run()
   const current = await findAppointment(c.env, saved.id)
   // It may have been deleted meanwhile.
   if (!current) return c.json({ error: 'not_found' }, 404)
-  return meta.changes > 0 ? c.json(current) : outdated(current)
+  if (meta.changes > 0) return c.json(current)
+  // Unchanged since it was read, so it is its tattoo that refused it.
+  return current.version === saved.version ? oneSession(c) : outdated(current)
 })
 
 /**

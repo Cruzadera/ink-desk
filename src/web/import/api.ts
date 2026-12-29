@@ -3,7 +3,7 @@ import { bookAppointment, getAppointment, listAppointments } from '../appointmen
 import type { Failure, Loaded } from '../api'
 import { fold, type Client } from '../../shared/clients'
 import { listEveryClient, saveClient } from '../clients/api'
-import { listProjects } from '../projects/api'
+import { listProjects, updateProject } from '../projects/api'
 import { sameName, type Accepted, type Draft, type Existing } from './plan'
 
 /** Every appointment and client, to tell what the file would repeat. A studio has few. */
@@ -21,7 +21,8 @@ export async function loadExisting(
   return { kind: 'loaded', value: { appointments: appointments.value, clients: clients.value } }
 }
 
-export type Outcome = 'saved' | 'already' | 'same-start' | 'shared-phone' | 'shared-name' | Failure
+export type Outcome =
+  'saved' | 'already' | 'same-start' | 'one-session' | 'shared-phone' | 'shared-name' | Failure
 
 type Found = { kind: 'saved'; client: Client } | { kind: 'shared-phone' | 'shared-name' | Failure }
 
@@ -86,7 +87,15 @@ async function saveEntry(entry: Accepted, added: Map<string, Client>): Promise<O
   if (description) {
     const projects = await listProjects(client.client.id)
     if (projects.kind !== 'loaded') return projects.kind
-    projectId = projects.value.find((own) => sameName(own.description, description))?.id
+    const matches = projects.value.filter((own) => sameName(own.description, description))
+    const own = matches.find((match) => match.multiSession) ?? matches[0]
+    // A one-session tattoo that already has its appointment becomes one of several.
+    if (own && !own.bookable) {
+      const changed = await updateProject(own.id, { ...own, multiSession: true })
+      if (changed.kind !== 'saved')
+        return changed.kind === 'several-sessions' ? 'error' : changed.kind
+    }
+    projectId = own?.id
   }
 
   const result = await bookAppointment({
@@ -96,7 +105,9 @@ async function saveEntry(entry: Accepted, added: Map<string, Client>): Promise<O
     priceCents: null,
     status: 'pending',
     allowSameStart,
-    ...(projectId ? { projectId } : { clientId: client.client.id, description }),
+    ...(projectId
+      ? { projectId }
+      : { clientId: client.client.id, description, multiSession: false }),
   })
   return result.kind === 'already-saved' ? 'already' : result.kind
 }

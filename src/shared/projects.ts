@@ -6,6 +6,8 @@ export const PROJECT_TEXTS = ['description', 'bodyArea', 'size', 'style', 'notes
 
 export type ProjectData = Record<(typeof PROJECT_TEXTS)[number], string> & {
   status: ProjectStatus
+  /** Done in several sessions, instead of in one. */
+  multiSession: boolean
 }
 
 export interface Project extends ProjectData {
@@ -13,6 +15,8 @@ export interface Project extends ProjectData {
   clientId: string
   /** The design agreed with the client, one of the project images. */
   finalImageId: string | null
+  /** Whether it takes another appointment: one of a single session takes only one. */
+  bookable: boolean
 }
 
 /** A tattoo as listed, with the image that identifies it. */

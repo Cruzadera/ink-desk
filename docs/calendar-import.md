@@ -34,7 +34,7 @@ with fictitious entries to try is in [examples/calendar.ics](examples/calendar.i
 - An entry that starts when another one does, or whose phone belongs to a client with another name, is left
   unticked. A missing phone never counts as a shared one.
 - The same phone and name is the same client. Entries of a client with the same description are sessions of one
-  tattoo; without a description each one gets a blank tattoo.
+  tattoo, which becomes one of several sessions; without a description each one gets a blank one-session tattoo.
 - An entry without a phone belongs to the client with the same name, ignoring case and accents, archived or not.
   The preview says which client it joins, or which entries of the file share a new one. **Two different people
   with the same name and no phone are merged**: type each one's phone in the preview to keep them apart.

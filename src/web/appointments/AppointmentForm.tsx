@@ -3,8 +3,8 @@ import { parsePrice, toStartsAt, type Appointment } from '../../shared/appointme
 import type { Client } from '../../shared/clients'
 import type { Project } from '../../shared/projects'
 import { listProjects } from '../projects/api'
-import { projectTitle } from '../projects/views'
-import { navigate } from '../router'
+import { offeredTattoos, projectTitle, SessionsField } from '../projects/views'
+import { Link, navigate } from '../router'
 import { useLoaded } from '../useLoaded'
 import { bookAppointment } from './api'
 import { ClientPicker } from './ClientPicker'
@@ -30,8 +30,7 @@ interface TattooProps {
 /** The client's tattoos, or a new one. */
 function TattooField({ clientId, value, onChange }: TattooProps) {
   const [result] = useLoaded(clientId, (signal) => listProjects(clientId, signal))
-  const projects =
-    result?.kind === 'loaded' ? result.value.filter(({ status }) => status !== 'archived') : []
+  const projects = result?.kind === 'loaded' ? offeredTattoos(result.value) : []
   return (
     <label className="field">
       Tatuaje
@@ -53,6 +52,7 @@ export function AppointmentForm({ client: given, project }: Props) {
   const [client, setClient] = useState(given ?? null)
   const [projectId, setProjectId] = useState('')
   const [description, setDescription] = useState('')
+  const [multiSession, setMultiSession] = useState(false)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [price, setPrice] = useState('')
@@ -66,6 +66,15 @@ export function AppointmentForm({ client: given, project }: Props) {
   const sending = useRef(false)
 
   if (!client) return <ClientPicker onPick={setClient} />
+  if (project && !project.bookable) {
+    return (
+      <p className="card">
+        Este tatuaje es de una sola sesión y ya tiene cita.{' '}
+        <Link to={`/projects/${project.id}/edit`}>Cámbialo a varias sesiones</Link> para añadir
+        otra.
+      </p>
+    )
+  }
 
   async function save(clientId: string, allowSameStart: boolean) {
     if (sending.current) return
@@ -87,7 +96,7 @@ export function AppointmentForm({ client: given, project }: Props) {
       priceCents,
       status,
       allowSameStart,
-      ...(chosen ? { projectId: chosen } : { clientId, description }),
+      ...(chosen ? { projectId: chosen } : { clientId, description, multiSession }),
     })
     sending.current = false
     setSaving(false)
@@ -118,6 +127,7 @@ export function AppointmentForm({ client: given, project }: Props) {
             // The chosen tattoo belongs to this client.
             setProjectId('')
             setDescription('')
+            setMultiSession(false)
           }}
         >
           Cambiar cliente
@@ -131,14 +141,17 @@ export function AppointmentForm({ client: given, project }: Props) {
         <>
           <TattooField clientId={client.id} value={projectId} onChange={setProjectId} />
           {!projectId && (
-            <label className="field">
-              Idea del tatuaje (opcional)
-              <input
-                value={description}
-                autoComplete="off"
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </label>
+            <>
+              <label className="field">
+                Idea del tatuaje (opcional)
+                <input
+                  value={description}
+                  autoComplete="off"
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </label>
+              <SessionsField value={multiSession} onChange={setMultiSession} />
+            </>
           )}
         </>
       )}

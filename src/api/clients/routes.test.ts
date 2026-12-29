@@ -23,6 +23,7 @@ describe('clients', () => {
       '0003_projects',
       '0004_appointments',
       '0005_sessions',
+      '0006_multi_session',
     ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {

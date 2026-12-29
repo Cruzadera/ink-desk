@@ -13,12 +13,14 @@ export type Booking = {
   priceCents: number | null
   status: AppointmentStatus
   allowSameStart: boolean
-} & ({ projectId: string } | { clientId: string; description: string })
+} & ({ projectId: string } | { clientId: string; description: string; multiSession: boolean })
 
 export type BookResult =
   | { kind: 'saved'; appointment: Appointment }
   | { kind: 'same-start'; matches: Appointment[] }
   | { kind: 'already-saved'; appointment: Appointment }
+  /** Its tattoo is of one session, and has its appointment. */
+  | { kind: 'one-session' }
   | { kind: Failure }
 
 export const getAppointment = (id: string, signal?: AbortSignal) =>
@@ -34,6 +36,8 @@ export async function bookAppointment(booking: Booking): Promise<BookResult> {
       const body = (await response.json()) as
         | { error: 'same_start'; matches: Appointment[] }
         | { error: 'already_saved'; appointment: Appointment }
+        | { error: 'one_session' }
+      if (body.error === 'one_session') return { kind: 'one-session' }
       return body.error === 'same_start'
         ? { kind: 'same-start', matches: body.matches }
         : { kind: 'already-saved', appointment: body.appointment }
@@ -60,6 +64,7 @@ export type ChangeResult =
   | { kind: 'saved'; appointment: Appointment }
   | { kind: 'same-start'; matches: Appointment[] }
   | { kind: 'changed'; appointment: Appointment }
+  | { kind: 'one-session' }
   | { kind: Failure }
 
 /** The stored appointment as a change that would leave it as it is. */
@@ -80,6 +85,8 @@ export async function changeAppointment(id: string, change: Change): Promise<Cha
       const body = (await response.json()) as
         | { error: 'same_start'; matches: Appointment[] }
         | { error: 'changed'; appointment: Appointment }
+        | { error: 'one_session' }
+      if (body.error === 'one_session') return { kind: 'one-session' }
       return body.error === 'same_start'
         ? { kind: 'same-start', matches: body.matches }
         : { kind: 'changed', appointment: body.appointment }

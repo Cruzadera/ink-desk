@@ -17,7 +17,9 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
   cancelled: 'Cancelada',
 }
 
-export const APPOINTMENT_FAILURES: Record<Failure, string> = {
+export const APPOINTMENT_FAILURES: Record<Failure | 'one-session', string> = {
+  'one-session':
+    'El tatuaje es de una sola sesión y ya tiene cita. Para añadir otra, cámbialo a varias sesiones.',
   'signed-out': 'La sesión ha caducado. Vuelve a iniciar sesión en Ajustes.',
   'not-found': 'No se ha encontrado. Puede que ya no exista.',
   error: 'No hay conexión con el servidor. Inténtalo de nuevo.',

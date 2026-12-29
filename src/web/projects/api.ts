@@ -1,7 +1,11 @@
 import type { ListedProject, Project, ProjectData } from '../../shared/projects'
 import { failure, load, request, type Failure } from '../api'
 
-export type SaveResult = { kind: 'saved'; project: Project } | { kind: Failure }
+export type SaveResult =
+  | { kind: 'saved'; project: Project }
+  /** It has too many appointments to be of one session. */
+  | { kind: 'several-sessions' }
+  | { kind: Failure }
 
 const id = encodeURIComponent
 
@@ -14,6 +18,7 @@ export const getProject = (projectId: string, signal?: AbortSignal) =>
 async function save(path: string, method: string, body: unknown): Promise<SaveResult> {
   try {
     const response = await request(path, method, body)
+    if (response.status === 409) return { kind: 'several-sessions' }
     if (!response.ok) return { kind: failure(response) }
     return { kind: 'saved', project: (await response.json()) as Project }
   } catch {

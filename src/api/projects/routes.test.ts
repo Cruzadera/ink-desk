@@ -31,6 +31,7 @@ describe('tattoo projects', () => {
       '0003_projects',
       '0004_appointments',
       '0005_sessions',
+      '0006_multi_session',
     ]) {
       const sql = await readFile(`migrations/${name}.sql`, 'utf8')
       for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
@@ -100,6 +101,8 @@ describe('tattoo projects', () => {
       clientId: CLIENT,
       status: 'pending',
       finalImageId: null,
+      multiSession: false,
+      bookable: true,
     })
     expect(await read(`/projects/${project.id}`)).toEqual(project)
   })

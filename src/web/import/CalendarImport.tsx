@@ -21,6 +21,7 @@ interface Loaded {
 
 const PROBLEMS: Record<Exclude<Outcome, 'saved' | 'already'>, string> = {
   'same-start': 'Ya hay otra cita a esa hora.',
+  'one-session': 'El tatuaje es de una sola sesión y ya tiene cita.',
   'shared-phone': 'El teléfono es de otro cliente.',
   'shared-name': 'Hay varios clientes con ese nombre.',
   'signed-out': 'La sesión ha caducado. Vuelve a iniciar sesión en Ajustes.',
