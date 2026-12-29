@@ -37,6 +37,19 @@ describe('app update', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('still reloads when the version is reported again after the user accepts', () => {
+    const { store, reload, options } = setup()
+    options().onNeedRefresh()
+    store.apply()
+
+    // A version found long after launch is reported on install and again once it waits.
+    options().onNeedRefresh()
+    expect(store.getState()).toBe('updating')
+
+    options().onNeedReload()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('reloads on its own when no worker controls the page, as on the first launch', async () => {
     vi.stubGlobal('navigator', { serviceWorker: { controller: null } })
     const { store, activate, reload, options } = setup()
@@ -81,6 +94,29 @@ describe('app update', () => {
     page.visibilityState = 'visible'
     listeners.forEach((listener) => listener())
     expect(update).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
+  })
+
+  it('looks for a new version every hour while the app stays open', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => {} })
+    const { store, activate, reload, options } = setup()
+    // Without a connection the check fails: the next hour tries again.
+    const update = vi.fn(async () => Promise.reject(new Error('offline')))
+
+    options().onRegisteredSW('/sw.js', { update })
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000 - 1)
+    expect(update).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(update).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(store.getState()).toBe('current')
+    expect(activate).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 })
