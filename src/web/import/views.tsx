@@ -3,6 +3,7 @@ import type { Skipped } from '../../shared/calendar'
 import { isTicked, type Draft, type State } from './plan'
 
 const SKIPPED: Record<Skipped, string> = {
+  reservation: 'Dice «reservation»: no se importa.',
   cancelled: 'Cancelada en el calendario.',
   recurring: 'Es un evento que se repite: añade sus citas a mano.',
   'all-day': 'No tiene hora: añádela a mano.',
@@ -45,7 +46,12 @@ export function ImportPreview(props: PreviewProps) {
           return (
             <li key={draft.id}>
               <strong>{title}</strong>
-              <span>{draft.name || 'Sin nombre'}</span>
+              <span>
+                {state.kind === 'skipped' && state.reason === 'reservation'
+                  ? // The rest of the title may be what says whose it is.
+                    [draft.name, draft.description].filter(Boolean).join(' · ') || 'Sin nombre'
+                  : draft.name || 'Sin nombre'}
+              </span>
               <span className="muted">
                 {state.kind === 'imported' ? 'Ya importada.' : SKIPPED[state.reason]}
               </span>
@@ -70,7 +76,7 @@ export function ImportPreview(props: PreviewProps) {
             <label className="import-tick">
               <input
                 type="checkbox"
-                checked={isTicked(state, choices[draft.id])}
+                checked={isTicked(draft, state, choices[draft.id])}
                 disabled={busy || state.kind !== 'ready'}
                 onChange={(event) => onTick(draft.id, event.target.checked)}
               />
@@ -81,6 +87,9 @@ export function ImportPreview(props: PreviewProps) {
               {field('Teléfono', 'phone', 'tel')}
               {field('Tatuaje (opcional)', 'description')}
             </div>
+            {!draft.tattoo && (
+              <span>No dice que sea un tatuaje. Marca la casilla para importarla.</span>
+            )}
             {state.kind === 'incomplete' && (
               <span>Falta {state.missing.map((key) => MISSING[key]).join(' y ')}.</span>
             )}

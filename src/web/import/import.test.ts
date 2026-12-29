@@ -76,21 +76,21 @@ describe('calendar import', () => {
     const lucia = {
       name: 'Lucía Ficticia',
       phone: '+34600112233',
-      description: 'Golondrina en el antebrazo',
+      description: 'Tatuaje de golondrina en el antebrazo',
     }
     expect(await appointments()).toEqual([
       { ...lucia, ...pending, startsAt: '2027-01-11T16:00:00.000Z' },
       {
         name: 'Marco Prueba',
         phone: '+34611223344',
-        description: '',
+        description: 'tattoo',
         ...pending,
         startsAt: '2027-01-15T09:30:00.000Z',
       },
       {
         name: 'Nora Ejemplo',
         phone: '+34622334455',
-        description: 'Rosa en el hombro, línea fina',
+        description: 'Tatuaje de rosa en el hombro, línea fina',
         ...pending,
         startsAt: '2027-03-28T15:00:00.000Z',
       },
@@ -105,6 +105,19 @@ describe('calendar import', () => {
     expect(states.slice(4)).toEqual([
       { kind: 'incomplete', missing: ['phone'] },
       { kind: 'skipped', reason: 'all-day' },
+      { kind: 'skipped', reason: 'reservation' },
+      { kind: 'ready', sameStart: [], sharedPhone: [] },
+    ])
+  })
+
+  it('saves an entry that says neither word only once it is ticked', async () => {
+    const drafts = await only('Dani Ejemplo')
+    const states = await preview(drafts)
+
+    expect(accepted(drafts, states, {})).toEqual([])
+    await saveEntries(accepted(drafts, states, { [drafts[0]!.id]: true }))
+    expect(await appointments()).toMatchObject([
+      { name: 'Dani Ejemplo', description: 'Luna en el tobillo' },
     ])
   })
 
@@ -126,7 +139,7 @@ describe('calendar import', () => {
     const again = await readDrafts(await example())
     const results = await saveEntries(
       again
-        .filter((draft) => !draft.skipped && draft.phone)
+        .filter((draft) => draft.tattoo && !draft.skipped && draft.phone)
         .map((draft) => ({ draft, allowSameStart: true, allowSharedPhone: true })),
     )
 
@@ -153,7 +166,7 @@ describe('calendar import', () => {
       "INSERT INTO clients (id, name, phone, created_at) VALUES ('c', 'lucia ficticia', '+34600112233', '')",
     ).run()
     await env.DB.prepare(
-      "INSERT INTO projects (id, client_id, description, created_at) VALUES ('p', 'c', 'Golondrina en el antebrazo', '')",
+      "INSERT INTO projects (id, client_id, description, created_at) VALUES ('p', 'c', 'Tatuaje de golondrina en el antebrazo', '')",
     ).run()
 
     await importAll(await only('Lucía Ficticia'))

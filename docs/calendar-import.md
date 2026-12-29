@@ -23,13 +23,26 @@ Delete the file afterwards: it holds personal data. Never add a real export to t
 | Date and start time | The event start, shown in `Europe/Madrid`. The end is ignored                              |
 | Tattoo description | The rest of the title and the description                                                  |
 
-For example, `Lucía Ficticia 600 112 233` as title and `Golondrina en el antebrazo` as description. A file
+For example, `Lucía Ficticia 600 112 233` as title and `Tatuaje de golondrina en el antebrazo` as description. A file
 with fictitious entries to try is in [examples/calendar.ics](examples/calendar.ics).
+
+## Which events are tattoos
+
+The title and the description decide, ignoring case and accents. Only whole words count, also in plural.
+
+| The event says                        | In the preview                                      |
+| ------------------------------------- | --------------------------------------------------- |
+| `tattoo`, `tatto`, `tatu`, `tatuaje`  | Ticked, unless something else needs looking at      |
+| `reservation`, even next to a tattoo  | Listed with the reason and not imported             |
+| Neither                               | Listed unticked; tick it to import it               |
+
+`reserva` leaves nothing out: it may be the deposit of a real appointment. These words have **not** been
+checked against real event titles.
 
 ## What is saved
 
 - Entries without a name or a phone are listed; they can be completed in the preview.
-- Recurring, all-day and cancelled events are listed and not imported.
+- Reservations and recurring, all-day and cancelled events are listed and not imported.
 - An entry that starts when another one does, or whose phone belongs to a client with another name, is left
   unticked.
 - The same phone and name is the same client. Entries of a client with the same description are sessions of one

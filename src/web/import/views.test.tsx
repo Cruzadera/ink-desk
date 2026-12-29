@@ -13,6 +13,7 @@ const draft: Draft = {
   date: '2027-01-11',
   time: '17:00',
   skipped: null,
+  tattoo: true,
 }
 
 const view = (state: State, change: Partial<Draft> = {}) =>
@@ -51,6 +52,24 @@ describe('calendar import preview', () => {
 
   it('ticks an entry without warnings', () => {
     expect(view({ kind: 'ready', sameStart: [], sharedPhone: [] })).toContain('checked=""')
+  })
+
+  it('leaves unticked an entry that does not say it is a tattoo, until it is ticked', () => {
+    const markup = view({ kind: 'ready', sameStart: [], sharedPhone: [] }, { tattoo: false })
+
+    expect(markup).toContain('No dice que sea un tatuaje. Marca la casilla para importarla.')
+    expect(markup).not.toContain('checked=""')
+    expect(markup).not.toContain('disabled=""')
+  })
+
+  it('shows who a reservation left out was for', () => {
+    const markup = view(
+      { kind: 'skipped', reason: 'reservation' },
+      { name: 'Reservation', description: 'Vera', tattoo: false },
+    )
+
+    expect(markup).toContain('Reservation · Vera')
+    expect(markup).toContain('Dice «reservation»: no se importa.')
   })
 
   it('shows why an event cannot be imported', () => {

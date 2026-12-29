@@ -1,9 +1,9 @@
 // Reads a calendar export (.ics). The way an entry is written is assumed: see docs/calendar-import.md.
 import { formatTime, studioDate, toStartsAt } from './appointments'
-import { normalizePhone } from './clients'
+import { fold, normalizePhone } from './clients'
 
 /** Why an event is listed but cannot be imported. */
-export type Skipped = 'cancelled' | 'recurring' | 'all-day' | 'bad-time'
+export type Skipped = 'reservation' | 'cancelled' | 'recurring' | 'all-day' | 'bad-time'
 
 export interface CalendarEntry {
   /** The same for the same event in every export. */
@@ -17,6 +17,8 @@ export interface CalendarEntry {
   date: string
   time: string
   skipped: Skipped | null
+  /** Whether the title or the description refers to a tattoo. */
+  tattoo: boolean
 }
 
 interface Property {
@@ -61,6 +63,10 @@ const plain = (html: string) =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&')
+
+// Whole words, looked for without case or accents: see docs/calendar-import.md.
+const TATTOO = /\b(?:tattoo|tatto|tatu|tatuaje)s?\b/
+const RESERVATION = /\breservations?\b/
 
 const PHONE = /(?<![\d+])(?:\+|00)?\d(?:[ .()-]?\d){7,14}(?!\d)/g
 const LABEL = /^(?:tel[eé]fono|tel|tlf|tfno|m[oó]vil|phone)\.?:?$/i
@@ -136,14 +142,23 @@ export function parseCalendar(text: string): CalendarEntry[] {
   return events(text).map((event) => {
     const value = (name: string) => unescape(event.get(name)?.value ?? '')
     const start = readStart(event.get('DTSTART'))
-    const skipped: Skipped | null =
-      value('STATUS') === 'CANCELLED' ? 'cancelled' : event.has('RRULE') ? 'recurring' : null
+    const description = plain(value('DESCRIPTION'))
+    const about = fold(`${value('SUMMARY')}\n${description}`)
+    // A reservation comes first: the other reasons may ask for it to be added by hand.
+    const skipped: Skipped | null = RESERVATION.test(about)
+      ? 'reservation'
+      : value('STATUS') === 'CANCELLED'
+        ? 'cancelled'
+        : event.has('RRULE')
+          ? 'recurring'
+          : start.skipped
     const id = value('UID') || `${value('DTSTART')} ${value('SUMMARY')}`
     return {
       key: `${id} ${value('RECURRENCE-ID')}`.trim(),
-      ...read(value('SUMMARY'), plain(value('DESCRIPTION')), value('LOCATION')),
+      ...read(value('SUMMARY'), description, value('LOCATION')),
       ...start,
-      skipped: skipped ?? start.skipped,
+      skipped,
+      tattoo: TATTOO.test(about),
     }
   })
 }

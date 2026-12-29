@@ -70,10 +70,10 @@ export interface Accepted {
   allowSharedPhone: boolean
 }
 
-/** Without a warning an entry is ticked from the start; with one, only if the user ticks it. */
-export const isTicked = (state: State, choice: boolean | undefined) =>
+/** A tattoo without warnings is ticked from the start; anything else, only if the user ticks it. */
+export const isTicked = (draft: Draft, state: State, choice: boolean | undefined) =>
   state.kind === 'ready' &&
-  (choice ?? (state.sameStart.length === 0 && state.sharedPhone.length === 0))
+  (choice ?? (draft.tattoo && state.sameStart.length === 0 && state.sharedPhone.length === 0))
 
 /** The entries to save: a tick on an entry with a warning accepts it. */
 export const accepted = (
@@ -83,7 +83,7 @@ export const accepted = (
 ): Accepted[] =>
   drafts.flatMap((draft, i) => {
     const state = states[i]!
-    if (state.kind !== 'ready' || !isTicked(state, choices[draft.id])) return []
+    if (state.kind !== 'ready' || !isTicked(draft, state, choices[draft.id])) return []
     return {
       draft,
       allowSameStart: state.sameStart.length > 0,
