@@ -25,7 +25,7 @@ A proposal is not a decision. Fill the last column with the answer and its date.
 | Domain | Keep the current `workers.dev` address. Changing it later means installing the app and signing in again | Pending |
 | Storage and billing limits | Keep the app limits (20 MB per file, 8000 MB in total), review usage monthly, investigate at 70% and add a budget alert, which does not stop charges | Pending |
 | Client data | Only name, phone, tattoo notes and images; no health information; database and files in the EU jurisdiction, which alone does not meet every obligation; the studio owner checks the rest | Pending |
-| Deletion requests | The app cannot delete a client, an appointment or an image: the developer removes them by hand in the database and the bucket | Pending |
+| Deletion requests | The app deletes an appointment, or a client with everything of theirs, for good. Copies in earlier export packages stay until those are deleted, and a single image or tattoo is removed by hand by the developer | Pending |
 | Support | The artist reports by WhatsApp with device, time, what was tapped and a screenshot without client data; on a blocker, work from Google Calendar until it is fixed | Pending |
 | Pilot sample | Two weeks and at least 10 real appointments, with one that has reference images, one moved and one cancelled | Pending |
 | Backups until [#14](https://github.com/Cruzadera/ink-desk/issues/14) | Weekly manual export to an encrypted disk, one trial restore before real data, up to one week of loss accepted | **Approved** by the owner, 2026-12-29. Which disk: pending |

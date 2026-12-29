@@ -956,8 +956,14 @@ dialog .button {
 
 /* Asking before deleting. */
 dialog.confirm {
+  box-sizing: border-box;
   max-width: min(24rem, calc(100% - 2rem));
   padding: 1.5rem;
+}
+
+.removed {
+  padding: 0;
+  list-style: none;
 }
 
 /* Forms. A form is narrow so its lines stay easy to follow. */

@@ -2,6 +2,7 @@
 export interface FileStore {
   put(key: string, value: ArrayBuffer, options?: { onlyIf: Headers }): Promise<unknown>
   get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>
+  delete(keys: string[]): Promise<unknown>
 }
 
 export interface Statement {

@@ -41,6 +41,12 @@ npm run preview
 data and images always come from the server, and nothing can be saved without a connection. A new version waits
 until **Actualizar** is tapped; the app looks for one each time it returns to the front.
 
+## Deleting
+
+A client or an appointment can be deleted from its menu, after confirming. It is permanent: there is no trash or
+undo. Deleting a client also removes their tattoos, appointments, images and stored files; deleting an appointment
+keeps the tattoo and its photos. Archiving a client and cancelling an appointment keep the history.
+
 ## Import from Google Calendar
 
 **Ajustes**, **Importar citas** brings in, once, the appointments of a calendar export (`.ics`): see

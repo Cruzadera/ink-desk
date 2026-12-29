@@ -5,6 +5,13 @@ export interface ClientData {
   notes: string
 }
 
+/** What deleting a client would remove besides the client. */
+export interface ClientContents {
+  tattoos: number
+  appointments: number
+  images: number
+}
+
 export interface Client extends ClientData {
   id: string
   archived: boolean

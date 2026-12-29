@@ -222,6 +222,7 @@ describe('private images', () => {
       ...env,
       FILES: {
         get: env.FILES.get.bind(env.FILES),
+        delete: env.FILES.delete.bind(env.FILES),
         put: () => Promise.reject(new Error('R2 is down')),
       },
     }

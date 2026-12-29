@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Appointment } from '../shared/appointments'
+import type { ClientContents } from '../shared/clients'
 import { AgendaView, selectedAppointment } from './agenda/views'
 import {
   AppointmentDeletion,
@@ -9,7 +10,7 @@ import {
   ChangedElsewhere,
   SameStartWarning,
 } from './appointments/views'
-import { ClientList, ClientRecord } from './clients/views'
+import { ClientDeletion, ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
 import { matchRoute } from './routes'
 
@@ -308,5 +309,34 @@ describe('deleting an appointment', () => {
     const markup = renderToStaticMarkup(<ChangedElsewhere appointment={session} deleting />)
     expect(markup).toContain('No se ha borrado')
     expect(markup).not.toContain('no se han guardado')
+  })
+})
+
+describe('deleting a client', () => {
+  it.each([false, true])('is offered when archived is %s', (archived) => {
+    const markup = renderToStaticMarkup(
+      <ClientRecord client={{ ...client, archived }} onArchive={() => {}} onDelete={() => {}} />,
+    )
+    expect(markup).toContain('Borrar cliente')
+  })
+
+  const summary = (contents: ClientContents, archived = false) =>
+    renderToStaticMarkup(<ClientDeletion client={{ ...client, archived }} contents={contents} />)
+
+  it('says what is removed and that archiving keeps it', () => {
+    const markup = summary({ tattoos: 2, appointments: 3, images: 5 })
+    expect(markup).toContain('para siempre a Cliente')
+    for (const item of ['2 tatuajes', '3 citas', '5 imágenes']) expect(markup).toContain(item)
+    expect(markup).toContain('No se puede deshacer')
+    expect(markup).toContain('archívalo')
+  })
+
+  it('counts one of each in singular', () => {
+    const markup = summary({ tattoos: 1, appointments: 1, images: 1 })
+    for (const item of ['1 tatuaje<', '1 cita<', '1 imagen<']) expect(markup).toContain(item)
+  })
+
+  it('does not suggest archiving one that already is', () => {
+    expect(summary({ tattoos: 0, appointments: 0, images: 0 }, true)).not.toContain('archívalo')
   })
 })

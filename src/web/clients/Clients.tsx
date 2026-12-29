@@ -1,16 +1,24 @@
 // Containers of the client screens: they load and save, the views only show.
 import { useEffect, useState } from 'react'
-import type { Client, ListedClient } from '../../shared/clients'
+import type { Client, ClientContents, ListedClient } from '../../shared/clients'
 import { listClientAppointments } from '../appointments/api'
 import { AppointmentHistory, APPOINTMENT_FAILURES } from '../appointments/views'
 import { listProjects } from '../projects/api'
 import { PROJECT_FAILURES, ProjectList } from '../projects/views'
-import { BackLink, Link } from '../router'
+import { BackLink, Link, navigate } from '../router'
+import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { Icon } from '../ui/Icon'
 import { useLoaded } from '../useLoaded'
-import { getClient, searchClients, setArchived, type Loaded } from './api'
+import {
+  deleteClient,
+  getClient,
+  getClientContents,
+  searchClients,
+  setArchived,
+  type Loaded,
+} from './api'
 import { ClientForm } from './ClientForm'
-import { ClientList, ClientRecord, FAILURES } from './views'
+import { ClientDeletion, ClientList, ClientRecord, FAILURES } from './views'
 
 function ClientSearch({ selected, revision }: { selected?: string; revision: number }) {
   const [query, setQuery] = useState('')
@@ -129,10 +137,41 @@ function ClientHistory({ clientId }: { clientId: string }) {
   )
 }
 
+/** Asked before deleting: what would be removed, once counted, and how the deletion goes. */
+interface Deletion {
+  contents?: ClientContents
+  error?: string
+  busy?: boolean
+}
+
 function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [result, setResult] = useClient(id)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
+  const [deletion, setDeletion] = useState<Deletion | null>(null)
+
+  async function askToDelete() {
+    setDeletion({})
+    const counted = await getClientContents(id)
+    // It may have been dismissed meanwhile.
+    setDeletion(
+      (asked) =>
+        asked &&
+        (counted.kind === 'loaded'
+          ? { contents: counted.value }
+          : { error: FAILURES[counted.kind] }),
+    )
+  }
+
+  async function remove() {
+    setDeletion((asked) => ({ ...asked, error: undefined, busy: true }))
+    const result = await deleteClient(id)
+    if (result.kind !== 'deleted') {
+      return setDeletion((asked) => ({ ...asked, error: FAILURES[result.kind], busy: false }))
+    }
+    onChanged()
+    navigate('/clients', true)
+  }
 
   async function archive(archived: boolean) {
     setBusy(true)
@@ -153,6 +192,7 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
           client={result.value}
           busy={busy}
           onArchive={(next) => void archive(next)}
+          onDelete={() => void askToDelete()}
           history={<ClientHistory clientId={id} />}
         >
           <ClientProjects clientId={id} />
@@ -161,6 +201,19 @@ function ClientPage({ id, onChanged }: { id: string; onChanged: () => void }) {
         <Pending result={result} />
       )}
       {failed && <p role="alert">{failed}</p>}
+      {deletion && result?.kind === 'loaded' && (
+        <ConfirmDelete
+          title="¿Borrar este cliente?"
+          confirm="Borrar cliente"
+          ready={deletion.contents !== undefined}
+          busy={deletion.busy}
+          error={deletion.error}
+          onConfirm={() => void remove()}
+          onCancel={() => setDeletion(null)}
+        >
+          <ClientDeletion client={result.value} contents={deletion.contents} />
+        </ConfirmDelete>
+      )}
     </>
   )
 }
