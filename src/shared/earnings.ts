@@ -8,3 +8,8 @@ export interface Earnings {
   /** Completed appointments without a price, so missing from the total. */
   unpriced: number
 }
+
+export interface YearEarnings extends Earnings {
+  /** The total of each month, January first, in euro cents. */
+  months: number[]
+}

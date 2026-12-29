@@ -1,0 +1,52 @@
+# Computer layout (issue #49)
+
+Branch `feature/49-inkdesk-design-a-real-computer-layout`. Delivery `ask-on-risk`. Tests: `npm run check` (vitest).
+Status: proposal approved (L5); implementing.
+
+## Specs
+
+Quoted from issue #49. "Computer" is the existing layout: 64rem or wider with a fine pointer.
+
+- S1. "At 1366, 1920 and 2560 pixels wide, every screen uses the window in a balanced way, without large unused areas or stretched text and controls."
+- S2. "The approved proposal is what every screen in scope shows." Scope: "agenda (day, week, month and open appointment), clients and client record, tattoo record, forms, earnings, settings and calendar import."
+- S3. "Phone and tablet layouts look the same as before."
+- S4. "Both themes work, and nothing scrolls sideways."
+- S5. "Implement it and update the layouts section of `STYLE_GUIDE.md`." The guide also says "Phone and tablet come first; the computer layout follows."
+- S6. Out: "the phone and tablet layouts, new features, and changes to the colors or typeface." The owner widened the scope with S7 only (L4).
+- S7. "Los ingresos demasiado grande los numeros dejalo mas pequeños y estaria bien meter alguna grafica anual o algo asi". Assumption: the chart shows completed appointments per month of a year, on the computer layout only.
+
+## Approved proposal
+
+Page shown to the owner: https://claude.ai/artifact/13NF7wUCqobhLxuaDECvhR
+
+- Content takes the whole width; root font grows `clamp(100%, 0.5rem + 0.4vw, 118.75%)`.
+- Day and open appointment: list | data and notes | designs from about 100rem; two columns below.
+- Week: columns down to the bottom, each session with its image. Month: fills the window height.
+- Clients without one open: image gallery. Client record: list | tattoos | appointments from about 100rem.
+- Tattoo record: final design | references and sketches | data and notes from about 100rem.
+- Forms (client, tattoo, appointment; new and edit): open beside their list, fields in two columns.
+  Alternative offered: separate centred screen in two columns.
+- Earnings: totals at the current size; week and month stacked, a yearly bar chart by month (ink bars, earlier years) beside them.
+- Settings: two by two. Import preview: entries in columns.
+- Known limit: settings and the first import step keep free space below (little content).
+
+## Tasks
+
+Route: all inline (shared stylesheet, sources already read). Forecast about 700 authored lines.
+Risk: items 3 (shared screen containers) and 6 (no test catches a layout regression): one independent verifier at the end.
+
+- [ ] T1 (S7) Yearly earnings: API `period=year`, chart card on the computer, tests. inline.
+- [ ] T2 (S1, S3, S4) Computer layout of agenda, clients, records, earnings, settings and import. inline.
+- [ ] T3 (S2) Forms beside their list. inline.
+- [ ] T4 (S5) Style guide, browser checks at every width, verifier. inline.
+
+## Log
+
+- L1 (2026-12-29): "/issue-dev 49 Develop this issue with Organic Driven Development (ODD). The owner authorized local implementation of this issue by launching it."
+- L2 (2026-12-29): "La propuesta hazmela en un artifact porfa"
+- L3 (2026-12-29): "Los ingresos demasiado grande los numeros dejalo mas pequeños y estaria bien meter alguna grafica anual o algo asi"
+- L4 (2026-12-29): "amplia el scope no hay problema"
+- 2026-12-29: reviewed every screen at 1366, 1920 and 2560 on a local server with fictitious data. Waste found: narrow single columns (forms, settings, earnings, import), capped agenda and clients, week and month ending mid-window, empty "choose a client" panel.
+- 2026-12-29: the proposal captures come from a stylesheet and DOM moves injected in the browser, not from repository code. Import preview with a loaded file was not prototyped.
+- L5 (2026-12-29): "todo lo demas esta bien de la propuesta"
+- 2026-12-29: taken as approval of the whole proposal, with forms beside their list and the chart on the computer only, as asked in the previous message.
