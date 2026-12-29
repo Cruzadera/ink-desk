@@ -4,6 +4,7 @@ import { loadExisting, saveEntries, type Outcome } from './api'
 import {
   accepted,
   hasWarning,
+  linkClient,
   readDrafts,
   review,
   type Draft,
@@ -154,6 +155,9 @@ export function CalendarImport() {
                 })
               }
               onTick={(id, ticked) => setChoices({ ...choices, [id]: ticked })}
+              onLink={(id, clientId) =>
+                setLoaded({ ...loaded, drafts: linkClient(loaded.drafts, id, clientId) })
+              }
             />
           </section>
         </>

@@ -18,7 +18,7 @@ Delete the file afterwards: it holds personal data. Never add a real export to t
 
 | Field              | Read from                                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------------ |
-| Client name        | The title, up to the phone or the first `,` `;` `:` `(` `/` `\|` or spaced dash             |
+| Client name        | The title, up to the phone or `,` `;` `:` `(` `/` `\|` or a spaced dash, without the tattoo words             |
 | Phone              | Title, description or location. With two different numbers none is taken                   |
 | Date and start time | The event start, shown in `Europe/Madrid`. The end is ignored                              |
 | Tattoo description | The rest of the title and the description                                                  |
@@ -53,6 +53,10 @@ checked against real event titles.
   with the same name and no phone are merged**: type each one's phone in the preview to keep them apart.
 - If several clients already have that name, or the file would create several, the entry is left unticked. Typing
   the phone picks one; ticking it creates one more client, shared by the ticked entries of that name.
+- A stored client that has the entry's phone, or every word of its name (`Tattoo Ángel` and `Ángel Pérez
+  Salas`), is offered in **Cliente**. The entry stays unticked until that client is chosen or it is ticked as a new
+  one. Choosing applies to the entries of the file with the same name and phone, and takes the client as it is.
+  No list is shown when the exact name, and phone if there is one, already leads to a client.
 - Appointments are saved as pending and without price, past ones too.
 - Importing the same file again adds nothing: each appointment's id comes from its event. Appointments deleted
   since are the exception, and come back.

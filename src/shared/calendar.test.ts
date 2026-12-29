@@ -152,6 +152,19 @@ describe('calendar export', () => {
     expect(one(...lines).skipped).toBe('reservation')
   })
 
+  it.each([
+    ['tattoo angel', 'angel', ''],
+    ['Tatuaje de Ángel 600112233', 'Ángel', ''],
+    ['Tattoo - Ana', 'Ana', ''],
+    ['Ana Demo tatú', 'Ana Demo', ''],
+    ['Ana Demo - tattoo mandala', 'Ana Demo', 'tattoo mandala'],
+    ['Tattoo', '', ''],
+  ])('leaves the tattoo words out of the name (%s)', (title, name, description) => {
+    const entry = one('DTSTART:20270110T120000Z', `SUMMARY:${title}`)
+
+    expect([entry.name, entry.description, entry.tattoo]).toEqual([name, description, true])
+  })
+
   it('refuses a file that is not a calendar', () => {
     expect(() => parseCalendar('name,phone')).toThrow()
   })

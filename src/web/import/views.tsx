@@ -46,10 +46,12 @@ interface PreviewProps {
   busy?: boolean
   onEdit: (id: string, change: Partial<Draft>) => void
   onTick: (id: string, ticked: boolean) => void
+  /** With an empty client, the entry goes back to a new one. */
+  onLink: (id: string, clientId: string) => void
 }
 
 export function ImportPreview(props: PreviewProps) {
-  const { drafts, states, order, choices, busy, onEdit, onTick } = props
+  const { drafts, states, order, choices, busy, onEdit, onTick, onLink } = props
   return (
     <ul className="rows import-rows">
       {order.map((index) => {
@@ -81,7 +83,8 @@ export function ImportPreview(props: PreviewProps) {
               type={type}
               value={draft[key]}
               autoComplete="off"
-              disabled={busy}
+              // A linked entry takes the name and phone of its client.
+              disabled={busy || (!!draft.link && key !== 'description')}
               onChange={(event) => onEdit(draft.id, { [key]: event.target.value })}
             />
           </label>
@@ -98,6 +101,23 @@ export function ImportPreview(props: PreviewProps) {
               <strong>{title}</strong>
             </label>
             <div className="import-fields">
+              {state.kind === 'ready' && state.matches && (
+                <label className="field">
+                  Cliente
+                  <select
+                    value={draft.link ?? ''}
+                    disabled={busy}
+                    onChange={(event) => onLink(draft.id, event.target.value)}
+                  >
+                    <option value="">Cliente nuevo</option>
+                    {state.matches.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.name} ({client.phone || 'sin teléfono'})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {field('Nombre', 'name')}
               {field('Teléfono (opcional)', 'phone', 'tel')}
               {field('Tatuaje (opcional)', 'description')}
@@ -109,6 +129,16 @@ export function ImportPreview(props: PreviewProps) {
               <span>{state.missing.map((key) => PROBLEMS[key]).join(' ')}</span>
             )}
             {state.kind === 'ready' && state.namesake && <span>{joins(state.namesake)}</span>}
+            {state.kind === 'ready' &&
+              state.matches &&
+              !draft.link &&
+              state.sharedPhone.length === 0 &&
+              state.namesake?.kind !== 'several' && (
+                <span>
+                  Puede ser un cliente que ya existe. Elígelo en «Cliente», o marca la casilla para
+                  crear uno nuevo.
+                </span>
+              )}
             {state.kind === 'ready' && state.sameStart.length > 0 && (
               <span>
                 A la misma hora: {state.sameStart.join(', ')}. Marca la casilla para guardarla

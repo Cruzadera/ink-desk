@@ -23,7 +23,8 @@ export async function loadExisting(
 
 export type Outcome = 'saved' | 'already' | 'same-start' | 'shared-phone' | 'shared-name' | Failure
 
-type Found = { kind: 'saved'; client: Client } | { kind: 'shared-phone' | 'shared-name' | Failure }
+type Found =
+  { kind: 'saved'; client: Pick<Client, 'id'> } | { kind: 'shared-phone' | 'shared-name' | Failure }
 
 /** The client of that phone and name, or a new one. */
 async function clientByPhone(
@@ -75,9 +76,12 @@ async function saveEntry(entry: Accepted, added: Map<string, Client>): Promise<O
   if (found.kind !== 'not-found') return found.kind
 
   const name = draft.name.trim()
-  const client = draft.phone.trim()
-    ? await clientByPhone(name, draft.phone, allowSharedPhone)
-    : await clientByName(name, allowSharedName, added)
+  // A client chosen in the preview is used as it is.
+  const client: Found = draft.link
+    ? { kind: 'saved', client: { id: draft.link } }
+    : draft.phone.trim()
+      ? await clientByPhone(name, draft.phone, allowSharedPhone)
+      : await clientByName(name, allowSharedName, added)
   if (client.kind !== 'saved') return client.kind
 
   // Sessions with the same description are of one tattoo; without one, each gets its own.

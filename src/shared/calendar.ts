@@ -67,6 +67,9 @@ const plain = (html: string) =>
 // Whole words, looked for without case or accents: see docs/calendar-import.md.
 const TATTOO = /\b(?:tattoo|tatto|tatu|tatuaje)s?\b/
 const RESERVATION = /\breservations?\b/
+// The same tattoo words as written in a title, with a following «de» or «para».
+const TATTOO_IN_NAME =
+  /\s*(?<![\p{L}\p{N}])(?:tattoo|tatto|tat[uú]|tatuaje)s?(?![\p{L}\p{N}])(?:\s+(?:de|para)(?![\p{L}\p{N}]))?\s*/giu
 
 const PHONE = /(?<![\d+])(?:\+|00)?\d(?:[ .()-]?\d){7,14}(?!\d)/g
 const LABEL = /^(?:tel[eé]fono|tel|tlf|tfno|m[oó]vil|phone)\.?:?$/i
@@ -84,7 +87,12 @@ const tidy = (parts: string[]) =>
 
 function read(summary: string, description: string, location: string) {
   const phones = new Set([summary, description, location].flatMap(phonesIn))
-  const [name = '', ...extra] = tidy(cutPhones(summary, '|').split(/\s*[|,;:()/]\s*|\s+[-–—]\s+/))
+  const parts = tidy(cutPhones(summary, '|').split(/\s*[|,;:()/]\s*|\s+[-–—]\s+/))
+  // «Tattoo Ángel» is about Ángel: the first part with more than tattoo words names the client.
+  const names = parts.map((part) => tidy([part.replace(TATTOO_IN_NAME, ' ')])[0] ?? '')
+  const at = names.findIndex(Boolean)
+  const name = names[at] ?? ''
+  const extra = at < 0 ? [] : parts.slice(at + 1)
   const lines = tidy(cutPhones(description, ' ').split('\n'))
   return {
     name,
