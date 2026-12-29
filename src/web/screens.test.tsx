@@ -10,6 +10,7 @@ import {
 } from './appointments/views'
 import { ClientList, ClientRecord } from './clients/views'
 import { ProjectList, ProjectRecord } from './projects/views'
+import { BackTitle } from './router'
 import { matchRoute } from './routes'
 
 const client = {
@@ -261,4 +262,11 @@ it('keeps the open appointment when it is cancelled or moved away', () => {
   expect(selectedAppointment([cancelled, other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([other], appointment.id)).toBe(appointment.id)
   expect(selectedAppointment([cancelled, other])).toBe('other')
+})
+
+it('puts the way back beside the title, named for who cannot see the arrow', () => {
+  const markup = renderToStaticMarkup(<BackTitle fallback="/clients">Nuevo cliente</BackTitle>)
+
+  expect(markup).toMatch(/^<div class="title-row"><a [^>]*aria-label="Volver"/)
+  expect(markup).toContain('<h1>Nuevo cliente</h1></div>')
 })

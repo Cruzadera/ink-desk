@@ -58,6 +58,7 @@ Use the variables for theme colors, not raw values. Each theme gives them its ow
 | App notice       | `.notice`, above the screen: no connection, new version                   |
 | Window           | `.card`, 1.125rem radius, no border; `.card.flush` when it is a list      |
 | Screen title     | `.page-head`: title, then its actions                                     |
+| Way back         | `.title-row`: an arrow on the title's line (`BackTitle` or `BackLink`)    |
 | Form control     | `label.field`: the label above the control                                |
 | Form             | `.form`: one column, narrow                                               |
 | List of records  | `.rows`: image, name over detail, thin line between rows                  |

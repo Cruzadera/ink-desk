@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { BackLink } from '../router'
+import { BackTitle } from '../router'
 import { loadExisting, saveEntries, type Outcome } from './api'
 import { accepted, readDrafts, review, type Draft, type Existing, type State } from './plan'
 import { appointmentCount, ImportPreview } from './views'
@@ -97,8 +97,7 @@ export function CalendarImport() {
 
   return (
     <>
-      <BackLink fallback="/settings" />
-      <h1>Importar citas</h1>
+      <BackTitle fallback="/settings">Importar citas</BackTitle>
       <section className="card">
         <p>
           Elige el archivo .ics exportado de Google Calendar. Se lee en este dispositivo y no se
