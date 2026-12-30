@@ -1,7 +1,7 @@
 # Pilot (issue #15, APP-13)
 
-Status: **not started**. Real client data is entered only after every item under [Before real data](#before-real-data)
-is done. Work tried only with fictitious data is not production.
+Status: **accepted** (owner, 2026-12-30). InkDesk is the primary agenda and holds real data. Decisions and checks
+still marked Pending below were not recorded.
 
 This repository is public: never write client names, phones, images or calendar exports here.
 
@@ -90,7 +90,7 @@ Otherwise the pilot is extended or rejected.
 
 | Record | Value |
 | --- | --- |
-| Pilot dates | Pending |
-| Artist feedback | Pending |
-| Continuity decision | Pending |
-| Date InkDesk becomes the primary agenda | Pending |
+| Pilot dates | Not recorded |
+| Artist feedback | Accepts InkDesk (reported by the owner, 2026-12-30) |
+| Continuity decision | Accepted, 2026-12-30 |
+| Date InkDesk becomes the primary agenda | 2026-12-30 |

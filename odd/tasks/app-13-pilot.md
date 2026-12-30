@@ -31,7 +31,7 @@ continuity thresholds written in `docs/pilot.md`.
 - [ ] T3 (S1) owner: take the pending decisions.
 - [ ] T4 (S2) owner: device checks on iPhone and iPad, production export and clean restore.
 - [ ] T5 (S3, S4, S7) owner and artist: run the pilot.
-- [ ] T6 (S5, S6) owner and artist: continuity decision and, if accepted, the primary-agenda date.
+- [x] T6 (S5, S6) owner and artist: continuity decision and, if accepted, the primary-agenda date.
 
 ## Log
 
@@ -47,3 +47,5 @@ continuity thresholds written in `docs/pilot.md`.
   documentation, so no RED test applies. Nothing was tried on a real device, against production or with real data.
   Risk: none.
 - L7 Next step: T3, one pending decision at a time.
+- L8 (2026-12-30) The owner reported the pilot done, the calendar imported, and the artist accepting InkDesk as the
+  primary agenda. T3 to T5 have no recorded evidence and stay unchecked.
