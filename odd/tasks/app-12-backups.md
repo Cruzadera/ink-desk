@@ -23,8 +23,8 @@ Out of scope: "changing hosting provider."
 
 - [x] T1 (S3) inline: read and write stored files through the R2 S3 API when credentials are present. Commit 240e10d.
 - [x] T2 (S2, S4, S5) inline: `scripts/backup.sh`, retention and `docs/backups.md`. Commit 03a8b35.
-- [x] T3 (S1, S4) inline: scheduled workflow in the private repository. In `inkdesk-backup`, not pushed yet.
-- [ ] T4 (S3, S4) inline: first real run, restore from B2 with the time recorded, and one detected failure. Waits
+- [x] T3 (S1, S4) inline: scheduled workflow in the private repository. In `inkdesk-backup`, pushed.
+- [x] T4 (S3, S4) inline: first real run, restore from B2 with the time recorded, and one detected failure. Waits
   for the owner's B2 account, tokens and repository secrets.
 
 ## Log
@@ -52,3 +52,7 @@ Out of scope: "changing hosting provider."
   chose 2 weekly copies instead of 4, keeping the last 7 days.
 - L11 (2026-12-30, user): "Entonces no, me referia 2 en total, la ultima y una anterior". Replaces L10:
   `--keep-daily 2`, counted by day so a second run on one day does not remove the previous day's copy.
+- L12 (2026-12-30): PRs #60 and #61 merged. First run 52721142394 failed (space in `B2_ENDPOINT`); 52721691500 and
+  52722451714 passed. Restore check 52722665075 passed: download 6 s, restore 90 s. Not observed yet: the failure
+  email and a scheduled run.
+- L13 (2026-12-30, user): "Cuando termines de hacer todo, sacas release nueva y sube a prod".

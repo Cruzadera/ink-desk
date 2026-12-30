@@ -59,7 +59,10 @@ restic restore latest --host inkdesk --target ./exports/recovered
 npm run restore -- ./exports/recovered
 ```
 
-This fills a clean local environment. For a new Cloudflare environment follow
+The private repository's **Restore check** workflow does this on a clean runner, without any Cloudflare
+credential, and compares the result with the copy.
+
+Restoring by hand fills a clean local environment. For a new Cloudflare environment follow
 [portability.md](portability.md#restore). With many images, set `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
 (a token that can write to the new bucket) and `CLOUDFLARE_ACCOUNT_ID`: files then go through the S3 API
 instead of one `wrangler` call each. Delete `./exports/recovered` afterwards: it holds personal data (git ignores
@@ -72,6 +75,7 @@ The owner, in the first week of each month. Investigate anything at about **70%*
 | What | Limit | Where to look |
 | --- | --- | --- |
 | Last successful backup | Yesterday or today | Actions runs of `inkdesk-backup` |
+| Latest copy restores | It passes | Run the Restore check workflow |
 | Stored images | 8 GB, enforced by the app on uploads | R2 bucket size |
 | R2 free storage | 10 GB | R2 bucket size |
 | D1 database size | 500 MB per database on the free plan | D1 dashboard |
@@ -85,4 +89,8 @@ A billing alert is not a spending cap. Each image is limited to 20 MB and all of
 
 - 2026-12-30: first export of production and restore into a clean local clone, by hand: passed. Export 73 s,
   restore 125 s.
-- Restore from B2 and a detected failure: **pending** the first runs.
+- 2026-12-30: first runs from GitHub Actions. One failed on a space left in `B2_ENDPOINT` and was marked as
+  failed; after fixing the secret the backup passed, in about 1 minute.
+- 2026-12-30: restore from B2 into a clean environment (Restore check): passed, data and files match. Download
+  6 s, restored in 90 s, the whole run under 3 minutes.
+- **Pending**: the first run on schedule, and confirming that the failure email arrives.
