@@ -24,6 +24,6 @@ restic unlock
 # The host is fixed because restic applies retention per host, and every runner has a different name.
 # restic keeps one copy per day of this zone, UTC-6: a delayed night run still counts as its own day.
 (cd "$package" && TZ=Etc/GMT+6 restic backup --host "$host" .)
-restic forget --host "$host" --group-by host --keep-daily 7 --keep-within-weekly 1m --prune
+restic forget --host "$host" --group-by host --keep-daily 2 --prune
 # Reads a sample of the stored data: a plain check does not notice damaged files.
 restic check --read-data-subset=5%

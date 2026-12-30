@@ -6,7 +6,7 @@ One encrypted copy of the studio data every night, outside the Cloudflare accoun
 | Setting | Value |
 | --- | --- |
 | When | Every night at about 23:00, `Europe/Madrid` |
-| Kept | The last 7 days, and one copy per week of the last month |
+| Kept | 2 copies: the last one and the one from the day before it |
 | Data loss at most | 24 hours |
 | Destination | Private Backblaze B2 bucket, EU Central |
 | Runs in | GitHub Actions, private repository `inkdesk-backup` |
@@ -43,6 +43,8 @@ Run the workflow once by hand (Actions, Nightly backup, Run workflow) and restor
 
 GitHub emails the person who last changed the schedule when a scheduled run fails: keep that notification on
 (GitHub settings, Notifications, Actions). The database does not answer other requests while it is exported.
+
+With 2 copies, something deleted by mistake can only be recovered until the second night after it.
 
 A run that never starts sends nothing: the monthly review below checks the date of the last copy.
 
