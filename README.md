@@ -65,7 +65,7 @@ requests and on `main`. `npm run format` fixes formatting.
 ## Export and restore
 
 `npm run export -- <directory>` writes the data and images to a versioned package and
-`npm run restore -- <directory>` recovers it in an empty environment: see [docs/portability.md](docs/portability.md).
+`npm run restore -- <directory>` recovers it in an empty environment: see [docs/portability.md](docs/portability.md). Nightly encrypted backups: [docs/backups.md](docs/backups.md).
 
 ## Structure
 

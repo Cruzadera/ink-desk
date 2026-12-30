@@ -18,7 +18,7 @@ How to take the studio data out of one environment and recover it in a clean one
   (see [access.md](access.md)).
 - The package is **not encrypted** and will hold personal data. It is readable only by your user. Keep it
   off shared disks, never commit it (`exports/` is ignored) and delete it when you no longer need it.
-  Scheduled, encrypted backups are APP-12.
+  Scheduled, encrypted backups: [backups.md](backups.md).
 
 ## Export
 
@@ -61,7 +61,8 @@ discard that database and create an empty one.
 
 ## Compare before and after
 
-Export the restored environment and compare both packages. Only the manifest creation date may differ.
+Export the restored environment and compare both packages. Only the manifest creation date may differ, and, when one side is
+a real Cloudflare database, the order of the statements in `database.sql`.
 
 ```sh
 npm run export -- exports/after
@@ -77,5 +78,8 @@ holds ordinary files. The dump is tied to SQLite: moving to PostgreSQL is a conv
 
 Proven on the local D1 and R2 emulation with fictitious data: `npm test` seeds two images and two related
 tables, restores them into an empty environment, reads the images through the API and compares a second
-export with the first. **Not tried against a real Cloudflare account.** Files are transferred one `wrangler`
-call at a time, which is fine for a small set but slow for thousands of images.
+export with the first. A production export was restored into a clean local clone on 2026-12-30.
+
+Against Cloudflare, files are transferred one `wrangler` call at a time, which is fine for a small set but slow
+for thousands of images. With `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` set,
+`--remote` exports and restores use the R2 S3 API instead.
