@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { unstable_readConfig } from 'wrangler'
 import { fileKey, VARIANTS } from '../src/shared/images.ts'
+import { r2FromEnv } from './r2.ts'
 
 export interface Environment {
   /** Path to the wrangler configuration. Local state lives next to it, under `.wrangler/`. */
@@ -74,6 +75,13 @@ function bindings(target: Environment) {
 /** Object commands for one environment's bucket, going through a temporary file. */
 function objects(target: Environment, scratch: string) {
   const { bucket, jurisdiction } = bindings(target)
+  const api = target.remote ? r2FromEnv(bucket, jurisdiction) : null
+  if (api) {
+    return {
+      get: (key: string) => api.get(key),
+      put: async (key: string, file: string) => api.put(key, await readFile(file)),
+    }
+  }
   const extra = jurisdiction ? ['--jurisdiction', jurisdiction] : []
   const path = join(scratch, 'object')
 
