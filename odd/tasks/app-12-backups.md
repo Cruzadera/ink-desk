@@ -7,8 +7,8 @@ Branch `feature/14-inkdesk-automate-backups-and-watch-quota`. Delivery: one PR (
 
 - S1. Owner: "yo haria una copia de seguridad diaria al final del dia mejor". One run per day, at about 23:00
   `Europe/Madrid`.
-- S2. Destination outside the provider account, encrypted: restic to Backblaze B2 (EU Central). Keep the copies of
-  the last 7 days and one per week of the last month.
+- S2. Destination outside the provider account, encrypted: restic to Backblaze B2 (EU Central). Keep 2 copies: the
+  last one and the one before it.
 - S3. "Data and photos from a real backup are restored in a clean environment, with the time recorded." The copy is
   the package `npm run restore` already reads. Production files are read through the R2 S3 API with a read-only
   token. Without R2 S3 credentials, export and restore behave as before.
@@ -48,3 +48,7 @@ Out of scope: "changing hosting provider."
   and a missing bucket read as a missing file. Known, not changed: a dump that does not load prints `wrangler`
   output, which can quote rows, into the private Actions log. Whatever is merged into `main` runs nightly with every
   secret.
+- L10 (2026-12-30, user): "Por cierto, las copias de seguridad solo vamos a conservar 2 anteriores no 4", and then
+  chose 2 weekly copies instead of 4, keeping the last 7 days.
+- L11 (2026-12-30, user): "Entonces no, me referia 2 en total, la ultima y una anterior". Replaces L10:
+  `--keep-daily 2`, counted by day so a second run on one day does not remove the previous day's copy.
